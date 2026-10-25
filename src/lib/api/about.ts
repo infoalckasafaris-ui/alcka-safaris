@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES } from '../upload';
-import type { AboutContentRow, AboutValueRow } from '../types';
+import type { AboutContentRow, AboutValueRow, TeamMemberRow } from '../types';
 
 // Public reads go through useAboutContent()/useAboutValues() in
 // lib/hooks.ts. Images reuse the site-content bucket created for the Home
@@ -48,5 +48,29 @@ export async function updateAboutValue(id: string, updates: Partial<AboutValueRo
 
 export async function deleteAboutValue(id: string): Promise<void> {
   const { error } = await supabase.from('about_values').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ============ TEAM MEMBERS (list) ============
+
+export async function fetchAllTeamMembersAdmin(): Promise<TeamMemberRow[]> {
+  const { data, error } = await supabase.from('team_members').select('*').order('sort_order', { ascending: true });
+  if (error) throw error;
+  return data as TeamMemberRow[];
+}
+
+export async function createTeamMember(input: Partial<TeamMemberRow> & { full_name: string; role: string; sort_order: number }): Promise<TeamMemberRow> {
+  const { data, error } = await supabase.from('team_members').insert(input).select().single();
+  if (error) throw error;
+  return data as TeamMemberRow;
+}
+
+export async function updateTeamMember(id: string, updates: Partial<TeamMemberRow>): Promise<void> {
+  const { error } = await supabase.from('team_members').update(updates).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteTeamMember(id: string): Promise<void> {
+  const { error } = await supabase.from('team_members').delete().eq('id', id);
   if (error) throw error;
 }

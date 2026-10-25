@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Loader2, Upload, Eye, EyeOff, Search } from 'lucide-react';
-import { fetchAllPostsAdmin, createPost, updatePost, deletePost, uploadBlogImage } from '@/lib/api/admin';
-import type { BlogPostRow } from '@/lib/types';
+import { Plus, Pencil, Trash2, X, Loader2, Upload, Eye, EyeOff, Search, Image as ImageIcon } from 'lucide-react';
+import {
+  fetchAllPostsAdmin, createPost, updatePost, deletePost, uploadBlogImage,
+  fetchBlogPostImagesAdmin, addBlogPostImage, deleteBlogPostImage, MAX_BLOG_POST_IMAGES,
+} from '@/lib/api/admin';
+import type { BlogPostRow, BlogPostImageRow } from '@/lib/types';
 import { PageHeader, Badge, EmptyState } from '@/components/AdminUI';
 import { slugify } from '@/lib/slugify';
 import { useToast } from '@/lib/toast';
@@ -14,7 +17,7 @@ const emptyForm = {
   excerpt: '',
   content: '',
   cover_image: '',
-  author: 'Alcka Safaris',
+  author: SITE_NAME,
   is_published: false,
   seo_title: '',
   seo_description: '',
@@ -251,6 +254,15 @@ export default function AdminBlog() {
                   <p className="text-xs text-charcoal-400">Leave blank to use the excerpt automatically. "{SITE_NAME}" is added automatically — no need to type it.</p>
                 </div>
               </div>
+
+              <div className="border-t border-beige-200 pt-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Additional Images (up to {MAX_BLOG_POST_IMAGES})</p>
+                {editing ? (
+                  <PostImagesManager blogPostId={editing.id} toast={toast} />
+                ) : (
+                  <p className="text-xs text-charcoal-400">Save the post first, then reopen it here to add more images.</p>
+                )}
+              </div>
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button onClick={() => setShowEditor(false)} className="rounded-full px-6 py-2.5 text-sm font-semibold text-charcoal-600 hover:bg-beige-100">Cancel</button>
@@ -291,6 +303,102 @@ export default function AdminBlog() {
                 <button onClick={() => startEdit(post)} className="rounded-lg p-2 text-forest-700 hover:bg-forest-50"><Pencil className="h-4 w-4" /></button>
                 <button onClick={() => handleDelete(post.id, post.title)} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
               </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PostImagesManager({ blogPostId, toast }: { blogPostId: string; toast: ReturnType<typeof useToast> }) {
+  const [images, setImages] = useState<BlogPostImageRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      setImages(await fetchBlogPostImagesAdmin(blogPostId));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to load images.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, [blogPostId]);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    const remaining = MAX_BLOG_POST_IMAGES - images.length;
+    if (remaining <= 0) {
+      toast.error(`You've reached the ${MAX_BLOG_POST_IMAGES}-image limit for this post.`);
+      e.target.value = '';
+      return;
+    }
+    const toUpload = files.slice(0, remaining);
+    if (files.length > toUpload.length) {
+      toast.error(`Only ${remaining} more image(s) can be added (${MAX_BLOG_POST_IMAGES} max) — uploading the first ${toUpload.length}.`);
+    }
+    setUploading(true);
+    try {
+      let sortOrder = images.length;
+      for (const file of toUpload) {
+        const url = await uploadBlogImage(file);
+        await addBlogPostImage(blogPostId, url, sortOrder);
+        sortOrder += 1;
+      }
+      toast.success(`${toUpload.length} image(s) added.`);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Upload failed.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteBlogPostImage(id);
+      setImages((prev) => prev.filter((img) => img.id !== id));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to remove image.');
+    }
+  };
+
+  const atLimit = images.length >= MAX_BLOG_POST_IMAGES;
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-xs text-charcoal-500">{images.length} / {MAX_BLOG_POST_IMAGES} images</span>
+        <label className={`flex items-center gap-1 text-xs font-semibold ${atLimit ? 'cursor-not-allowed text-charcoal-300' : 'cursor-pointer text-forest-700 hover:text-forest-900'}`}>
+          {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Upload
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={handleUpload} disabled={uploading || atLimit} />
+        </label>
+      </div>
+      {loading ? (
+        <p className="text-xs text-charcoal-400">Loading images…</p>
+      ) : images.length === 0 ? (
+        <div className="flex h-20 items-center justify-center rounded-lg bg-beige-100 text-charcoal-300">
+          <ImageIcon className="h-6 w-6" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+          {images.map((img) => (
+            <div key={img.id} className="group relative aspect-square overflow-hidden rounded-lg">
+              <img src={img.image_url} alt={img.alt_text ?? ''} className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => handleDelete(img.id)}
+                aria-label="Remove image"
+                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 group-hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           ))}
         </div>

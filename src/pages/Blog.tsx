@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
-import { useBlogPosts } from '@/lib/hooks';
+import { useBlogPosts, usePageHero } from '@/lib/hooks';
 import { images } from '@/data/images';
-import { useMeta, SITE_NAME } from '@/lib/seo';
+import { useMeta, useJsonLd, SITE_NAME } from '@/lib/seo';
 
 export default function Blog() {
   const { posts, loading } = useBlogPosts();
+  const hero = usePageHero('blog');
   useMeta({
     title: 'Blog',
     description:
@@ -15,14 +16,23 @@ export default function Blog() {
     path: '/blog',
     image: images.forestTrail,
   });
+  useJsonLd('breadcrumb', {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${window.location.origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${window.location.origin}/blog` },
+    ],
+  });
 
   return (
     <>
       <PageHero
-        eyebrow="Blog"
-        title="Stories from the Land of a Thousand Hills"
-        subtitle="Travel tips, conservation stories, and tales from the road — straight from the heart of Rwanda."
-        image={images.forestTrail}
+        eyebrow={hero.hero_eyebrow ?? ''}
+        title={hero.hero_title ?? ''}
+        subtitle={hero.hero_subtitle ?? ''}
+        image={hero.hero_image_url || images.forestTrail}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">

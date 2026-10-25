@@ -30,7 +30,7 @@ export default function WhyChooseUs() {
       content.seo_description ||
       `Expert local guides, personalized itineraries, luxury transport, and 24/7 support — here is what sets ${SITE_NAME} apart on every Rwandan journey.`,
     path: '/why-choose-us',
-    image: content.hero_image_url || images.savannaJeep,
+    image: content.loading ? undefined : (content.hero_image_url || images.savannaJeep),
   });
   return (
     <>
@@ -39,6 +39,7 @@ export default function WhyChooseUs() {
         title={content.hero_title ?? ''}
         subtitle={content.hero_subtitle ?? ''}
         image={content.hero_image_url || images.savannaJeep}
+        loading={content.loading}
       />
 
       {/* Feature cards */}

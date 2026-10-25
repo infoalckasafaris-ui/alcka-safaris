@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 // fix is prerendering/SSR (e.g. vite-plugin-ssr, Astro islands, or moving to
 // Next.js) — not something to bolt onto this architecture blindly.
 
-export const SITE_NAME = 'Alcka Safaris';
+export const SITE_NAME = 'Alcka Safaris & Tours';
 
 // No fixed production domain is known from the codebase (only the Supabase
 // project URL is configured) — using the page's actual runtime origin keeps

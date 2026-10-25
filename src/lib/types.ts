@@ -13,6 +13,11 @@ export type TourRow = {
   best_for: string | null;
   highlights: string[];
   includes: string[];
+  excludes: string[];
+  not_suitable_for: string[];
+  languages: string | null;
+  pickup_info: string | null;
+  cancellation_info: string | null;
   max_travelers: number;
   featured: boolean;
   is_active: boolean;
@@ -32,7 +37,29 @@ export type TourImageRow = {
   created_at: string;
 };
 
-export type TourWithImages = TourRow & { images: TourImageRow[] };
+export type TourItineraryRow = {
+  id: string;
+  tour_id: string;
+  day_number: number;
+  title: string;
+  description: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TourWithImages = TourRow & { images: TourImageRow[]; itinerary: TourItineraryRow[] };
+
+export type ServiceRow = {
+  id: string;
+  icon: string;
+  title: string;
+  description: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
 
 export type DestinationAttraction = { title: string; detail: string };
 export type DestinationWeather = { season: string; months: string; temp: string; detail: string };
@@ -154,6 +181,17 @@ export type BlogPostRow = {
   updated_at: string;
 };
 
+export type BlogPostImageRow = {
+  id: string;
+  blog_post_id: string;
+  image_url: string;
+  alt_text: string | null;
+  sort_order: number;
+  created_at: string;
+};
+
+export type BlogPostWithImages = BlogPostRow & { images: BlogPostImageRow[] };
+
 export type SettingsRow = {
   id: string;
   company_name: string;
@@ -168,6 +206,7 @@ export type SettingsRow = {
   instagram_url: string | null;
   twitter_url: string | null;
   youtube_url: string | null;
+  linkedin_url: string | null;
   default_seo_title: string | null;
   default_seo_description: string | null;
   newsletter_blurb: string | null;
@@ -177,6 +216,8 @@ export type SettingsRow = {
   contact_seo_description: string | null;
   nav_cta_text: string | null;
   nav_cta_link: string | null;
+  google_reviews_url: string | null;
+  tripadvisor_url: string | null;
   updated_at: string;
 };
 
@@ -295,6 +336,29 @@ export type AboutValueRow = {
   updated_at: string;
 };
 
+export type EmailTemplateRow = {
+  id: string;
+  key: string;
+  subject: string;
+  body: string;
+  updated_at: string;
+};
+
+export type TeamMemberRow = {
+  id: string;
+  full_name: string;
+  role: string;
+  bio: string | null;
+  photo_url: string | null;
+  photo_alt: string | null;
+  email: string | null;
+  phone: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type WhyChooseUsStep = { num: string; title: string; text: string };
 
 export type WhyChooseUsContentRow = {
@@ -318,6 +382,29 @@ export type WhyChooseUsContentRow = {
   updated_at: string;
 };
 
+export type ToursContentRow = {
+  id: string;
+  hero_eyebrow: string | null;
+  hero_title: string | null;
+  hero_subtitle: string | null;
+  hero_image_url: string | null;
+  hero_image_alt: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  updated_at: string;
+};
+
+export type PageHeroRow = {
+  id: string;
+  slug: string;
+  hero_eyebrow: string | null;
+  hero_title: string | null;
+  hero_subtitle: string | null;
+  hero_image_url: string | null;
+  hero_image_alt: string | null;
+  updated_at: string;
+};
+
 export type LegalPageRow = {
   id: string;
   slug: string;
@@ -326,6 +413,14 @@ export type LegalPageRow = {
   content: string;
   seo_description: string | null;
   updated_at: string;
+};
+
+export type PageViewRow = {
+  id: string;
+  path: string;
+  session_id: string;
+  referrer_host: string | null;
+  created_at: string;
 };
 
 export type NewsletterSubscriberRow = {

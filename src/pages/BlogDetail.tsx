@@ -33,6 +33,20 @@ export default function BlogDetail() {
         }
       : null
   );
+  useJsonLd(
+    'breadcrumb',
+    post
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${window.location.origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: `${window.location.origin}/blog` },
+            { '@type': 'ListItem', position: 3, name: post.title, item: `${window.location.origin}/blog/${post.slug}` },
+          ],
+        }
+      : null
+  );
 
   if (!slug) return <Navigate to="/blog" replace />;
   if (loading) {
@@ -69,9 +83,24 @@ export default function BlogDetail() {
       <section className="bg-beige-50 py-20">
         <div className="mx-auto max-w-3xl px-5 lg:px-8">
           <Reveal>
-            {post.excerpt && <p className="mb-6 font-display text-xl font-medium leading-relaxed text-charcoal-700">{post.excerpt}</p>}
+            {post.excerpt && <p className="mb-6 font-sans text-xl font-medium leading-relaxed text-charcoal-700">{post.excerpt}</p>}
             <div className="prose prose-lg max-w-none whitespace-pre-wrap text-base leading-relaxed text-charcoal-600">{post.content}</div>
           </Reveal>
+
+          {post.images.length > 0 && (
+            <Reveal className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {post.images.map((img) => (
+                <div key={img.id} className="aspect-square overflow-hidden rounded-2xl">
+                  <img
+                    src={img.image_url}
+                    alt={img.alt_text || post.title}
+                    loading="lazy" decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                  />
+                </div>
+              ))}
+            </Reveal>
+          )}
         </div>
       </section>
 

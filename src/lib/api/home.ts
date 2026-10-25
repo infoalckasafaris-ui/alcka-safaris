@@ -1,5 +1,5 @@
 import { supabase } from '../supabase';
-import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES } from '../upload';
+import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES, assertValidVideoFile, buildVideoPath, MAX_VIDEO_BYTES } from '../upload';
 import type { HomeContentRow, HomeStatRow, HomeFeatureRow } from '../types';
 
 // Public reads go through useHomeContent()/useHomeStats()/useHomeFeatures()
@@ -27,6 +27,15 @@ export async function uploadHomeImage(file: File, folder: string): Promise<strin
   const { error } = await supabase.storage.from('site-content').upload(path, file, { upsert: false, contentType: file.type });
   if (error) throw error;
   const { data } = supabase.storage.from('site-content').getPublicUrl(path);
+  return data.publicUrl;
+}
+
+export async function uploadHomeVideo(file: File, folder: string): Promise<string> {
+  assertValidVideoFile(file, MAX_VIDEO_BYTES);
+  const path = buildVideoPath(file, folder);
+  const { error } = await supabase.storage.from('site-videos').upload(path, file, { upsert: false, contentType: file.type });
+  if (error) throw error;
+  const { data } = supabase.storage.from('site-videos').getPublicUrl(path);
   return data.publicUrl;
 }
 

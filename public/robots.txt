@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://alcka-safaris.netlify.app/sitemap.xml
+Sitemap: https://www.alckasafaris.com/sitemap.xml

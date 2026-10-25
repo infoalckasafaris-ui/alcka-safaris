@@ -10,6 +10,7 @@ const navLinks = [
   { label: 'Tours', path: '/tours' },
   { label: 'Destinations', path: '/destinations' },
   { label: 'Gallery', path: '/gallery' },
+  { label: 'Blog', path: '/blog' },
   { label: 'FAQ', path: '/faq' },
   { label: 'Contact', path: '/contact' },
 ];
@@ -40,7 +41,7 @@ export default function Navbar() {
           )}
           <span className="flex flex-col leading-none">
             <span className="font-display text-lg font-bold text-white tracking-wide">Alcka</span>
-            <span className="text-[0.6rem] uppercase tracking-wide2 text-gold-300">Safaris</span>
+            <span className="text-[0.6rem] uppercase tracking-wide2 text-gold-300">Safaris & Tours</span>
           </span>
         </Link>
 

@@ -8,13 +8,22 @@
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
 
+export const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm'] as const;
+export type AllowedVideoType = (typeof ALLOWED_VIDEO_TYPES)[number];
+
 export const MAX_CONTENT_IMAGE_BYTES = 8 * 1024 * 1024; // 8MB — tour/gallery/blog photography
 export const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2MB — company logo
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50MB — hero background video; keep it compressed
 
 const EXTENSION_BY_MIME: Record<AllowedImageType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+};
+
+const VIDEO_EXTENSION_BY_MIME: Record<AllowedVideoType, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
 };
 
 export function assertValidImageFile(file: File, maxBytes: number): void {
@@ -24,6 +33,23 @@ export function assertValidImageFile(file: File, maxBytes: number): void {
   if (file.size > maxBytes) {
     throw new Error(`Image is too large. Maximum size is ${Math.round(maxBytes / (1024 * 1024))}MB.`);
   }
+}
+
+export function assertValidVideoFile(file: File, maxBytes: number): void {
+  if (!ALLOWED_VIDEO_TYPES.includes(file.type as AllowedVideoType)) {
+    throw new Error('Only MP4 or WEBM videos are allowed.');
+  }
+  if (file.size > maxBytes) {
+    throw new Error(`Video is too large. Maximum size is ${Math.round(maxBytes / (1024 * 1024))}MB — compress it first.`);
+  }
+}
+
+export function buildVideoPath(file: File, folder?: string): string {
+  const ext = VIDEO_EXTENSION_BY_MIME[file.type as AllowedVideoType] ?? 'mp4';
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  if (!folder) return name;
+  const safeFolder = folder.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'misc';
+  return `${safeFolder}/${name}`;
 }
 
 // Builds a path from a server-trusted timestamp/random suffix and the

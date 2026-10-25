@@ -4,7 +4,7 @@ import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { images } from '@/data/images';
 import { createMessage } from '@/lib/api/admin';
-import { useSettings } from '@/lib/hooks';
+import { useSettings, usePageHero } from '@/lib/hooks';
 import { useMeta, SITE_NAME } from '@/lib/seo';
 
 export default function Contact() {
@@ -12,6 +12,7 @@ export default function Contact() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const settings = useSettings();
+  const hero = usePageHero('contact');
   useMeta({
     title: 'Contact Us',
     description:
@@ -52,10 +53,11 @@ export default function Contact() {
   return (
     <>
       <PageHero
-        eyebrow="Contact"
+        eyebrow={hero.hero_eyebrow ?? ''}
         title={settings?.contact_heading || "Let's start a conversation"}
         subtitle={settings?.contact_subtitle || 'Questions, custom requests, or just saying hello — we would love to hear from you.'}
-        image={images.kigaliDay}
+        image={hero.hero_image_url || images.kigaliDay}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">

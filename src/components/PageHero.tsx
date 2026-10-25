@@ -6,13 +6,20 @@ type PageHeroProps = {
   image: string;
   eyebrow?: string;
   children?: ReactNode;
+  // While the CMS content is still being fetched, the caller's `image` is
+  // a hardcoded stock-photo fallback (the content hook hasn't loaded the
+  // admin-uploaded one yet) — rendering it immediately causes a visible
+  // flash from that stock photo to the real one a moment later. Passing
+  // `loading` skips the <img> until the real value is known, so only one
+  // photo ever appears.
+  loading?: boolean;
 };
 
-export default function PageHero({ title, subtitle, image, eyebrow, children }: PageHeroProps) {
+export default function PageHero({ title, subtitle, image, eyebrow, children, loading }: PageHeroProps) {
   return (
-    <section className="relative flex min-h-[52vh] items-end overflow-hidden">
+    <section className="relative flex min-h-[52vh] items-end overflow-hidden bg-forest-950">
       <div className="absolute inset-0">
-        <img src={image} alt={`${title}`} className="h-full w-full object-cover" />
+        {!loading && <img src={image} alt={`${title}`} className="h-full w-full object-cover" />}
         <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/50 to-forest-950/30" />
       </div>
 

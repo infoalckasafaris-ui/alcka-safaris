@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { MessageCircle, Mail, Compass, PhoneCall, ArrowRight } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
-import { useSettings } from '@/lib/hooks';
+import { useSettings, usePageHero } from '@/lib/hooks';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
 import { useMeta, SITE_NAME } from '@/lib/seo';
 import { images } from '@/data/images';
@@ -13,6 +13,7 @@ import { images } from '@/data/images';
 // hardcoded contact info.
 export default function Connect() {
   const settings = useSettings();
+  const hero = usePageHero('connect');
   useMeta({
     title: 'Connect With Us',
     description: `Quick ways to reach ${SITE_NAME} — book a tour, chat on WhatsApp, send an email, or get in touch with our team.`,
@@ -56,10 +57,11 @@ export default function Connect() {
   return (
     <>
       <PageHero
-        eyebrow="Scan. Connect. Explore."
-        title={`Connect with ${SITE_NAME}`}
-        subtitle="Everything you need to start your Rwandan journey, one tap away."
-        image={images.kigaliDay}
+        eyebrow={hero.hero_eyebrow ?? ''}
+        title={hero.hero_title || `Connect with ${SITE_NAME}`}
+        subtitle={hero.hero_subtitle ?? ''}
+        image={hero.hero_image_url || images.kigaliDay}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">

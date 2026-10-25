@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
-import { useFaqs } from '@/lib/hooks';
+import { useFaqs, usePageHero } from '@/lib/hooks';
 import { images } from '@/data/images';
 import { Link } from 'react-router-dom';
 import { useMeta, useJsonLd } from '@/lib/seo';
 
 export default function Faq() {
   const faqs = useFaqs();
+  const hero = usePageHero('faq');
   const [open, setOpen] = useState<number | null>(0);
   useMeta({
     title: 'FAQ',
@@ -35,10 +36,11 @@ export default function Faq() {
   return (
     <>
       <PageHero
-        eyebrow="FAQ"
-        title="Questions, answered"
-        subtitle="Everything you need to know before traveling to Rwanda. Can't find your answer? Reach out and we'll be glad to help."
-        image={images.forestTrail}
+        eyebrow={hero.hero_eyebrow ?? ''}
+        title={hero.hero_title ?? ''}
+        subtitle={hero.hero_subtitle ?? ''}
+        image={hero.hero_image_url || images.forestTrail}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">

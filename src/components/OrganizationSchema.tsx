@@ -32,8 +32,8 @@ export default function OrganizationSchema() {
     link.href = settings.logo_url;
   }, [settings?.logo_url]);
 
-  const socialLinks = [settings?.facebook_url, settings?.instagram_url, settings?.twitter_url, settings?.youtube_url].filter(
-    (url): url is string => !!url && url !== '#'
+  const socialLinks = [settings?.facebook_url, settings?.instagram_url, settings?.twitter_url, settings?.youtube_url, settings?.linkedin_url].filter(
+    (url): url is string => !!url?.trim() && url !== '#'
   );
 
   useJsonLd('organization', {

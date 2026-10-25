@@ -7,6 +7,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import ScrollToTop from '@/components/ScrollToTop';
+import PageViewTracker from '@/components/PageViewTracker';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import OrganizationSchema from '@/components/OrganizationSchema';
 import RouteLoader from '@/components/RouteLoader';
@@ -46,6 +47,9 @@ const AdminWhyChooseUs = lazy(() => import('@/pages/admin/AdminWhyChooseUs'));
 const AdminContact = lazy(() => import('@/pages/admin/AdminContact'));
 const AdminLegal = lazy(() => import('@/pages/admin/AdminLegal'));
 const AdminTours = lazy(() => import('@/pages/admin/AdminTours'));
+const AdminToursContent = lazy(() => import('@/pages/admin/AdminToursContent'));
+const AdminPageHeroes = lazy(() => import('@/pages/admin/AdminPageHeroes'));
+const AdminServices = lazy(() => import('@/pages/admin/AdminServices'));
 const AdminDestinations = lazy(() => import('@/pages/admin/AdminDestinations'));
 const AdminBookings = lazy(() => import('@/pages/admin/AdminBookings'));
 const AdminGallery = lazy(() => import('@/pages/admin/AdminGallery'));
@@ -130,6 +134,30 @@ export default function App() {
               }
             />
             <Route
+              path="/admin/tours-hero"
+              element={
+                <ProtectedRoute>
+                  <AdminLayout><AdminToursContent /></AdminLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/page-heroes"
+              element={
+                <ProtectedRoute>
+                  <AdminLayout><AdminPageHeroes /></AdminLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/services"
+              element={
+                <ProtectedRoute>
+                  <AdminLayout><AdminServices /></AdminLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/admin/destinations"
               element={
                 <ProtectedRoute>
@@ -207,6 +235,9 @@ export default function App() {
               path="/*"
               element={
                 <div className="flex min-h-screen flex-col">
+                  {/* Only logged for the public site — admin pages aren't
+                      counted as website visitor traffic. */}
+                  <PageViewTracker />
                   <OrganizationSchema />
                   <Navbar />
                   <main className="flex-1">

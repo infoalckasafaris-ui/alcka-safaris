@@ -30,6 +30,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, sess) => {
       setSession(sess);
       if (sess) {
+        // loading must flip back to true here, before the async admins
+        // lookup starts — otherwise there's a window where session is set
+        // but admin is still null and loading is still false (left over
+        // from the earlier "no session" check on mount), and
+        // ProtectedRoute reads that as "not an admin" and bounces back to
+        // the login screen before the lookup even resolves, even for a
+        // real admin signing in with correct credentials.
+        setLoading(true);
         (async () => loadAdmin(sess.user.id))();
       } else {
         setAdmin(null);

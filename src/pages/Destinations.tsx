@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, MapPin } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
-import { useDestinations } from '@/lib/hooks';
+import { useDestinations, usePageHero } from '@/lib/hooks';
 import { images } from '@/data/images';
-import { useMeta } from '@/lib/seo';
+import { useMeta, useJsonLd } from '@/lib/seo';
 
 export default function Destinations() {
   const { destinations, loading, error } = useDestinations();
+  const hero = usePageHero('destinations');
   useMeta({
     title: 'Destinations',
     description:
@@ -15,13 +16,22 @@ export default function Destinations() {
     path: '/destinations',
     image: images.rainforestAerial,
   });
+  useJsonLd('breadcrumb', {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${window.location.origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Destinations', item: `${window.location.origin}/destinations` },
+    ],
+  });
   return (
     <>
       <PageHero
-        eyebrow="Destinations"
-        title="Explore the Land of a Thousand Hills"
-        subtitle="From misty volcanoes and ancient rainforest to savanna plains and Great Lakes — discover the places that make Rwanda unforgettable."
-        image={images.rainforestAerial}
+        eyebrow={hero.hero_eyebrow ?? ''}
+        title={hero.hero_title ?? ''}
+        subtitle={hero.hero_subtitle ?? ''}
+        image={hero.hero_image_url || images.rainforestAerial}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">

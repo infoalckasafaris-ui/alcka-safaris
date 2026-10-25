@@ -13,11 +13,18 @@ export default function HeroMedia({
   imageUrl,
   imageAlt,
   className,
+  loading,
 }: {
   videoUrl?: string | null;
   imageUrl: string;
   imageAlt: string;
   className?: string;
+  // While the CMS content is still being fetched, imageUrl is a hardcoded
+  // stock-photo fallback (the content hook hasn't loaded the admin-
+  // uploaded one yet) — rendering it immediately causes a visible flash
+  // from that stock photo to the real one a moment later. Passing
+  // `loading` skips rendering any media until the real value is known.
+  loading?: boolean;
 }) {
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -28,6 +35,10 @@ export default function HeroMedia({
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
+
+  if (loading) {
+    return <div className={`${className ?? ''} bg-forest-950`} aria-hidden="true" />;
+  }
 
   if (videoUrl && !reducedMotion) {
     return (

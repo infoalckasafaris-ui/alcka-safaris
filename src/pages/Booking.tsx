@@ -4,7 +4,7 @@ import { Check, ArrowRight, Calendar, Users, Sparkles, Loader2 } from 'lucide-re
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { createBooking } from '@/lib/api/bookings';
-import { useTours } from '@/lib/hooks';
+import { useTours, usePageHero } from '@/lib/hooks';
 import type { BookingRow } from '@/lib/types';
 import { images } from '@/data/images';
 import { useMeta } from '@/lib/seo';
@@ -48,6 +48,7 @@ const empty: FormState = {
 export default function Booking() {
   const [params] = useSearchParams();
   const { tours } = useTours();
+  const hero = usePageHero('booking');
   const [form, setForm] = useState<FormState>(empty);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
@@ -118,10 +119,11 @@ export default function Booking() {
   return (
     <>
       <PageHero
-        eyebrow="Book Your Adventure"
-        title="Start planning your Rwandan journey"
-        subtitle="Share a few details and our team will craft a personalized itinerary within 24 hours — no obligation, just inspiration."
-        image={images.travelersJeep}
+        eyebrow={hero.hero_eyebrow ?? ''}
+        title={hero.hero_title ?? ''}
+        subtitle={hero.hero_subtitle ?? ''}
+        image={hero.hero_image_url || images.travelersJeep}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">
@@ -145,7 +147,7 @@ export default function Booking() {
                       type="tel"
                       required
                       minLength={7}
-                      pattern="^[0-9+()\-\s]{7,20}$"
+                      pattern="^[-+\(\)0-9\s]{7,20}$"
                       title="Enter a valid phone number (7-20 digits, may include +, spaces, dashes, or parentheses)"
                       value={form.phone}
                       onChange={(e) => update('phone', e.target.value)}

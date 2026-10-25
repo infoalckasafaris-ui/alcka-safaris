@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, Send, Check, Loader2 } from 'lucide-react';
+import { Compass, Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, Linkedin, Send, Check, Loader2 } from 'lucide-react';
 import { useSettings } from '@/lib/hooks';
 import { subscribeNewsletter } from '@/lib/api/newsletter';
 import { SITE_NAME } from '@/lib/seo';
@@ -30,7 +30,8 @@ export default function Footer() {
     { Icon: Instagram, url: settings?.instagram_url, label: 'Instagram' },
     { Icon: Twitter, url: settings?.twitter_url, label: 'Twitter' },
     { Icon: Youtube, url: settings?.youtube_url, label: 'YouTube' },
-  ].filter((s): s is { Icon: typeof Facebook; url: string; label: string } => !!s.url && s.url !== '#');
+    { Icon: Linkedin, url: settings?.linkedin_url, label: 'LinkedIn' },
+  ].filter((s): s is { Icon: typeof Facebook; url: string; label: string } => !!s.url?.trim() && s.url !== '#');
 
   return (
     <footer className="bg-forest-950 text-white/70">
@@ -47,7 +48,7 @@ export default function Footer() {
               )}
               <span className="flex flex-col leading-none">
                 <span className="font-display text-lg font-bold text-white">Alcka</span>
-                <span className="text-[0.6rem] uppercase tracking-wide2 text-gold-300">Safaris</span>
+                <span className="text-[0.6rem] uppercase tracking-wide2 text-gold-300">Safaris & Tours</span>
               </span>
             </Link>
             <p className="mt-5 text-sm leading-relaxed text-white/60">
@@ -80,6 +81,7 @@ export default function Footer() {
                 { label: 'Tour Packages', path: '/tours' },
                 { label: 'Destinations', path: '/destinations' },
                 { label: 'Gallery', path: '/gallery' },
+                { label: 'Blog', path: '/blog' },
                 { label: 'Book a Tour', path: '/booking' },
               ].map((l) => (
                 <li key={l.path}>

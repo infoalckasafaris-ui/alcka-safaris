@@ -22,6 +22,8 @@ import {
   X,
   Compass,
   ExternalLink,
+  ImagePlus,
+  Briefcase,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useMeta, SITE_NAME } from '@/lib/seo';
@@ -32,6 +34,9 @@ const navItems = [
   { label: 'Home Page', path: '/admin/home', icon: Home },
   { label: 'About Page', path: '/admin/about', icon: Info },
   { label: 'Tours', path: '/admin/tours', icon: MapPin },
+  { label: 'Tours Hero', path: '/admin/tours-hero', icon: Image },
+  { label: 'Page Heroes', path: '/admin/page-heroes', icon: ImagePlus },
+  { label: 'Services', path: '/admin/services', icon: Briefcase },
   { label: 'Destinations', path: '/admin/destinations', icon: Globe },
   { label: 'Bookings', path: '/admin/bookings', icon: CalendarCheck },
   { label: 'Gallery', path: '/admin/gallery', icon: Image },

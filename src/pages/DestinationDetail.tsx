@@ -17,6 +17,19 @@ export default function DestinationDetail() {
     image: dest?.hero,
   });
   useJsonLd(
+    'destination',
+    dest
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'TouristAttraction',
+          name: dest.name,
+          description: dest.short,
+          image: dest.hero,
+          address: { '@type': 'PostalAddress', addressRegion: dest.region, addressCountry: 'RW' },
+        }
+      : null
+  );
+  useJsonLd(
     'breadcrumb',
     dest
       ? {

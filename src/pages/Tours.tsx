@@ -3,19 +3,29 @@ import { ArrowRight } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { TourCardGrid } from '@/components/TourCard';
-import { useTours } from '@/lib/hooks';
+import { useTours, useToursContent } from '@/lib/hooks';
 import { images } from '@/data/images';
-import { useMeta } from '@/lib/seo';
+import { useMeta, useJsonLd } from '@/lib/seo';
 
 export default function Tours() {
   const { tours, loading } = useTours();
+  const content = useToursContent();
   const [filter, setFilter] = useState('All');
   useMeta({
-    title: 'Tour Packages',
+    title: content.seo_title || 'Tour Packages',
     description:
+      content.seo_description ||
       'Explore Rwanda safari and tour packages — gorilla trekking, Akagera game drives, Nyungwe canopy walks, Lake Kivu escapes, and multi-day highlights tours, fully customizable.',
     path: '/tours',
-    image: images.savannaGiraffes,
+    image: content.loading ? undefined : (content.hero_image_url || images.savannaGiraffes),
+  });
+  useJsonLd('breadcrumb', {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${window.location.origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Tours', item: `${window.location.origin}/tours` },
+    ],
   });
 
   const durations = useMemo(() => {
@@ -28,10 +38,11 @@ export default function Tours() {
   return (
     <>
       <PageHero
-        eyebrow="Tour Packages"
-        title="Find your perfect Rwandan journey"
-        subtitle="Each itinerary is fully customizable — adjust the pace, upgrade your stay, or combine tours to build your dream trip."
-        image={images.savannaGiraffes}
+        eyebrow={content.hero_eyebrow ?? ''}
+        title={content.hero_title ?? ''}
+        subtitle={content.hero_subtitle ?? ''}
+        image={content.hero_image_url || images.savannaGiraffes}
+        loading={content.loading}
       />
 
       <section className="bg-beige-50 py-20">
@@ -75,7 +86,7 @@ export default function Tours() {
               href="/booking"
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-500 px-7 py-3.5 text-sm font-semibold text-forest-950 transition-all duration-300 hover:bg-gold-400"
             >
-              Customize my trip
+              Customise Your Journey
               <ArrowRight className="h-4 w-4" />
             </a>
           </Reveal>

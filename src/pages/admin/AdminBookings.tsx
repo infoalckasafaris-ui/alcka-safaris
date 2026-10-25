@@ -1,10 +1,39 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, Trash2, Eye, X } from 'lucide-react';
+import { Search, Trash2, Eye, X, Save, Loader2, Mail } from 'lucide-react';
 import { fetchBookingsAdmin, updateBookingStatus, deleteBooking } from '@/lib/api/bookings';
-import type { BookingRow } from '@/lib/types';
+import { fetchAllEmailTemplatesAdmin, updateEmailTemplate } from '@/lib/api/emailTemplates';
+import type { BookingRow, EmailTemplateRow } from '@/lib/types';
 import { PageHeader, Badge, EmptyState } from '@/components/AdminUI';
 import { useToast } from '@/lib/toast';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
+
+const TEMPLATE_INFO: Record<string, { title: string; description: string; placeholders: string[] }> = {
+  booking_admin_notification: {
+    title: 'New Booking — Notify Me',
+    description: 'Sent to your Settings email the moment a customer submits a booking.',
+    placeholders: ['customer_name', 'email', 'phone', 'country', 'tour', 'arrival_date', 'departure_date', 'travelers', 'budget_range', 'special_requests', 'reference', 'submitted_at', 'company_name'],
+  },
+  booking_received: {
+    title: 'Booking Received (to customer)',
+    description: 'Sent to the customer immediately after they submit a booking request.',
+    placeholders: ['customer_name', 'first_name', 'tour', 'arrival_date', 'travelers', 'reference', 'company_name'],
+  },
+  booking_confirmed: {
+    title: 'Booking Confirmed (to customer)',
+    description: 'Sent to the customer when you change their booking status to "Confirmed".',
+    placeholders: ['customer_name', 'first_name', 'tour', 'reference', 'company_name'],
+  },
+  booking_cancelled: {
+    title: 'Booking Cancelled (to customer)',
+    description: 'Sent to the customer when you change their booking status to "Cancelled".',
+    placeholders: ['customer_name', 'first_name', 'tour', 'reference', 'company_name'],
+  },
+  booking_completed: {
+    title: 'Booking Completed (to customer)',
+    description: 'Sent to the customer when you change their booking status to "Completed".',
+    placeholders: ['customer_name', 'first_name', 'tour', 'reference', 'company_name'],
+  },
+};
 
 const statusColors: Record<string, string> = {
   pending: 'amber',
@@ -187,6 +216,120 @@ export default function AdminBookings() {
           </div>
         </div>
       )}
+
+      <div className="mt-10">
+        <h2 className="mb-1 font-display text-lg font-bold text-charcoal-900">Email Templates</h2>
+        <p className="mb-4 text-sm text-charcoal-500">
+          Control exactly what these emails say. Use <code className="rounded bg-beige-100 px-1 py-0.5 text-xs">{'{{placeholder}}'}</code> tokens — they're filled in automatically for each booking.
+        </p>
+        <EmailTemplatesManager />
+      </div>
+    </div>
+  );
+}
+
+function EmailTemplatesManager() {
+  const [items, setItems] = useState<EmailTemplateRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, { subject: string; body: string }>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const toast = useToast();
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await fetchAllEmailTemplatesAdmin();
+      setItems(data);
+      setDrafts(Object.fromEntries(data.map((t) => [t.key, { subject: t.subject, body: t.body }])));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load email templates.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const handleSave = async (key: string) => {
+    const draft = drafts[key];
+    if (!draft?.subject || !draft?.body) {
+      toast.error('Subject and body are required.');
+      return;
+    }
+    setSaving(key);
+    try {
+      await updateEmailTemplate(key, draft);
+      toast.success('Email template saved.');
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to save template.');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  if (loading) return <div className="py-10 text-center text-charcoal-400">Loading email templates…</div>;
+  if (error) return <div className="rounded-2xl bg-red-50 p-8 text-center text-sm text-red-700 ring-1 ring-red-200">Unable to load email templates. {error}</div>;
+
+  return (
+    <div className="space-y-3">
+      {items.map((item) => {
+        const info = TEMPLATE_INFO[item.key];
+        const isOpen = open === item.key;
+        const draft = drafts[item.key] ?? { subject: item.subject, body: item.body };
+        return (
+          <div key={item.key} className="rounded-2xl bg-white ring-1 ring-beige-200">
+            <button
+              onClick={() => setOpen(isOpen ? null : item.key)}
+              className="flex w-full items-center justify-between gap-4 p-5 text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Mail className="h-5 w-5 shrink-0 text-forest-700" />
+                <div>
+                  <p className="font-display font-bold text-charcoal-900">{info?.title ?? item.key}</p>
+                  {info && <p className="text-xs text-charcoal-500">{info.description}</p>}
+                </div>
+              </div>
+              <span className="text-xs font-semibold text-forest-700">{isOpen ? 'Close' : 'Edit'}</span>
+            </button>
+            {isOpen && (
+              <div className="border-t border-beige-100 p-5 pt-4">
+                {info && (
+                  <p className="mb-3 text-xs text-charcoal-400">
+                    Available: {info.placeholders.map((p) => `{{${p}}}`).join(', ')}
+                  </p>
+                )}
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-charcoal-500">Subject</span>
+                  <input
+                    className="input-lux"
+                    value={draft.subject}
+                    onChange={(e) => setDrafts({ ...drafts, [item.key]: { ...draft, subject: e.target.value } })}
+                  />
+                </label>
+                <label className="mt-3 block">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-charcoal-500">Body</span>
+                  <textarea
+                    className="input-lux min-h-[160px] resize-y font-mono text-sm"
+                    value={draft.body}
+                    onChange={(e) => setDrafts({ ...drafts, [item.key]: { ...draft, body: e.target.value } })}
+                  />
+                </label>
+                <button
+                  onClick={() => handleSave(item.key)}
+                  disabled={saving === item.key}
+                  className="mt-3 flex items-center gap-2 rounded-full bg-gold-500 px-5 py-2 text-sm font-semibold text-forest-950 hover:bg-gold-400 disabled:opacity-60"
+                >
+                  {saving === item.key ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : <><Save className="h-4 w-4" /> Save Template</>}
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -8,8 +8,12 @@ import {
   createAboutValue,
   updateAboutValue,
   deleteAboutValue,
+  fetchAllTeamMembersAdmin,
+  createTeamMember,
+  updateTeamMember,
+  deleteTeamMember,
 } from '@/lib/api/about';
-import type { AboutContentRow, AboutValueRow } from '@/lib/types';
+import type { AboutContentRow, AboutValueRow, TeamMemberRow } from '@/lib/types';
 import { PageHeader, EmptyState } from '@/components/AdminUI';
 import { useToast } from '@/lib/toast';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
@@ -232,6 +236,11 @@ export default function AdminAbout() {
         <h2 className="mb-4 font-display text-lg font-bold text-charcoal-900">Brand Values</h2>
         <AboutValuesManager />
       </div>
+
+      <div className="mt-10">
+        <h2 className="mb-4 font-display text-lg font-bold text-charcoal-900">Team</h2>
+        <TeamMembersManager toast={toast} />
+      </div>
     </div>
   );
 }
@@ -377,6 +386,199 @@ function AboutValuesManager() {
                     {!item.is_active && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Hidden</span>}
                   </div>
                   <p className="mt-1.5 text-sm text-charcoal-500 line-clamp-2">{item.description}</p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <button onClick={() => handleReorder(item, 'up')} disabled={idx === 0} className="rounded p-1 text-charcoal-400 hover:bg-beige-100 disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
+                  <button onClick={() => handleReorder(item, 'down')} disabled={idx === items.length - 1} className="rounded p-1 text-charcoal-400 hover:bg-beige-100 disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
+                </div>
+                <div className="flex gap-1">
+                  <button onClick={() => startEdit(item)} className="rounded-lg p-2 text-forest-700 hover:bg-forest-50"><Pencil className="h-4 w-4" /></button>
+                  <button onClick={() => handleToggleActive(item)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50" title={item.is_active ? 'Hide' : 'Show'}>
+                    {item.is_active ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  </button>
+                  <button onClick={() => handleDelete(item.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const EMPTY_TEAM_FORM = { full_name: '', role: '', bio: '', photo_url: '', photo_alt: '', email: '', phone: '' };
+
+function TeamMembersManager({ toast }: { toast: ReturnType<typeof useToast> }) {
+  const [items, setItems] = useState<TeamMemberRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState<TeamMemberRow | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [itemForm, setItemForm] = useState(EMPTY_TEAM_FORM);
+  const confirmDialog = useConfirmDialog();
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setItems(await fetchAllTeamMembersAdmin());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load team members.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const startAdd = () => { setEditing(null); setItemForm(EMPTY_TEAM_FORM); setShowAdd(true); };
+  const startEdit = (item: TeamMemberRow) => {
+    setEditing(item);
+    setItemForm({
+      full_name: item.full_name,
+      role: item.role,
+      bio: item.bio ?? '',
+      photo_url: item.photo_url ?? '',
+      photo_alt: item.photo_alt ?? '',
+      email: item.email ?? '',
+      phone: item.phone ?? '',
+    });
+    setShowAdd(false);
+  };
+  const cancel = () => { setEditing(null); setShowAdd(false); };
+
+  const handleSubmit = async () => {
+    if (!itemForm.full_name || !itemForm.role) {
+      toast.error('Name and role are required.');
+      return;
+    }
+    try {
+      if (editing) {
+        await updateTeamMember(editing.id, itemForm);
+        toast.success('Team member updated.');
+      } else {
+        await createTeamMember({ ...itemForm, sort_order: items.length });
+        toast.success('Team member added.');
+      }
+      cancel();
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to save team member.');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const ok = await confirmDialog({ title: 'Delete team member', message: 'Delete this team member? This cannot be undone.', confirmLabel: 'Delete', danger: true });
+    if (!ok) return;
+    try {
+      await deleteTeamMember(id);
+      await load();
+      toast.success('Team member deleted.');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to delete.');
+    }
+  };
+
+  const handleToggleActive = async (item: TeamMemberRow) => {
+    try {
+      await updateTeamMember(item.id, { is_active: !item.is_active });
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to update.');
+    }
+  };
+
+  const handleReorder = async (item: TeamMemberRow, dir: 'up' | 'down') => {
+    const idx = items.findIndex((i) => i.id === item.id);
+    const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= items.length) return;
+    const swap = items[swapIdx];
+    try {
+      await Promise.all([
+        updateTeamMember(item.id, { sort_order: swap.sort_order }),
+        updateTeamMember(swap.id, { sort_order: item.sort_order }),
+      ]);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to reorder.');
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-4 flex justify-end">
+        <button onClick={startAdd} className="flex items-center gap-2 rounded-full bg-gold-500 px-5 py-2.5 text-sm font-semibold text-forest-950 hover:bg-gold-400">
+          <Plus className="h-4 w-4" /> Add Team Member
+        </button>
+      </div>
+
+      {(showAdd || editing) && (
+        <div className="mb-6 rounded-2xl bg-white p-5 ring-1 ring-beige-200">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="font-semibold text-charcoal-800">{editing ? 'Edit Team Member' : 'New Team Member'}</h3>
+            <button onClick={cancel} className="text-charcoal-400 hover:text-charcoal-600"><X className="h-5 w-5" /></button>
+          </div>
+
+          <ImageField
+            label="Photo"
+            url={itemForm.photo_url}
+            alt={itemForm.photo_alt}
+            onUrlChange={(v) => setItemForm({ ...itemForm, photo_url: v })}
+            onAltChange={(v) => setItemForm({ ...itemForm, photo_alt: v })}
+            folder="team"
+            toast={toast}
+          />
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Full Name"><input className="input-lux" value={itemForm.full_name} onChange={(e) => setItemForm({ ...itemForm, full_name: e.target.value })} /></Field>
+            <Field label="Role"><input className="input-lux" value={itemForm.role} onChange={(e) => setItemForm({ ...itemForm, role: e.target.value })} placeholder="e.g. Founder & Lead Guide" /></Field>
+          </div>
+          <div className="mt-3">
+            <Field label="Bio">
+              <textarea className="input-lux min-h-[70px] resize-y" value={itemForm.bio} onChange={(e) => setItemForm({ ...itemForm, bio: e.target.value })} />
+            </Field>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Email (optional)"><input className="input-lux" type="email" value={itemForm.email} onChange={(e) => setItemForm({ ...itemForm, email: e.target.value })} /></Field>
+            <Field label="Phone (optional)"><input className="input-lux" type="tel" value={itemForm.phone} onChange={(e) => setItemForm({ ...itemForm, phone: e.target.value })} /></Field>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button onClick={handleSubmit} className="rounded-full bg-gold-500 px-5 py-2 text-sm font-semibold text-forest-950 hover:bg-gold-400">{editing ? 'Save Changes' : 'Add Team Member'}</button>
+            <button onClick={cancel} className="rounded-full px-5 py-2 text-sm font-semibold text-charcoal-600 hover:bg-beige-100">Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-20 text-center text-charcoal-400">Loading team members…</div>
+      ) : error ? (
+        <div className="rounded-2xl bg-red-50 p-8 text-center text-sm text-red-700 ring-1 ring-red-200">Unable to load team members. {error}</div>
+      ) : items.length === 0 ? (
+        <EmptyState message="No team members yet. Add your first one." />
+      ) : (
+        <div className="space-y-3">
+          {items.map((item, idx) => (
+            <div key={item.id} className="rounded-2xl bg-white p-5 ring-1 ring-beige-200">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-1 items-center gap-3">
+                  {item.photo_url ? (
+                    <img src={item.photo_url} alt={item.photo_alt ?? ''} className="h-12 w-12 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-beige-100 text-charcoal-300">
+                      <ImageIcon className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-display font-bold text-charcoal-900">{item.full_name}</p>
+                      {!item.is_active && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Hidden</span>}
+                    </div>
+                    <p className="text-xs uppercase tracking-wide text-gold-600">{item.role}</p>
+                    {(item.email || item.phone) && (
+                      <p className="mt-0.5 text-xs text-charcoal-400">{[item.email, item.phone].filter(Boolean).join(' · ')}</p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-col gap-1">
                   <button onClick={() => handleReorder(item, 'up')} disabled={idx === 0} className="rounded p-1 text-charcoal-400 hover:bg-beige-100 disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>

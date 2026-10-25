@@ -7,14 +7,20 @@ import type {
   FaqRow,
   SettingsRow,
   BlogPostRow,
+  BlogPostWithImages,
   HomeContentRow,
   HomeStatRow,
   HomeFeatureRow,
   AboutContentRow,
   AboutValueRow,
+  TeamMemberRow,
   WhyChooseUsContentRow,
+  ToursContentRow,
+  PageHeroRow,
+  ServiceRow,
   LegalPageRow,
 } from '@/lib/types';
+import type { PageHeroSlug } from '@/lib/api/pageHeroes';
 import { tours as staticTours } from '@/data/tours';
 import { galleryItems, galleryCategories } from '@/data/gallery';
 import { testimonials as staticTestimonials } from '@/data/site';
@@ -24,6 +30,8 @@ import { fetchActiveDestinations, fetchDestinationBySlug, type DestinationDetail
 import type { DestinationWithImages } from '@/lib/types';
 
 // Map a DB tour row to the shape the existing TourCard/detail components expect
+type PublicItineraryDay = { id: string; day: string; title: string; detail: string };
+
 type PublicTour = {
   id: string;
   slug: string;
@@ -35,6 +43,12 @@ type PublicTour = {
   image: string;
   gallery: string[];
   includes: string[];
+  excludes: string[];
+  notSuitableFor: string[];
+  languages: string | null;
+  pickupInfo: string | null;
+  cancellationInfo: string | null;
+  itinerary: PublicItineraryDay[];
   highlights: string[];
   difficulty: 'Easy' | 'Moderate' | 'Challenging';
   bestFor: string;
@@ -45,6 +59,7 @@ type PublicTour = {
 
 function mapTour(t: TourWithImages): PublicTour {
   const imgs = t.images ?? [];
+  const days = [...(t.itinerary ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   return {
     id: t.id,
     slug: t.slug,
@@ -56,6 +71,12 @@ function mapTour(t: TourWithImages): PublicTour {
     image: imgs[0]?.image_url ?? images.heroLandscape,
     gallery: imgs.map((i) => i.image_url),
     includes: t.includes ?? [],
+    excludes: t.excludes ?? [],
+    notSuitableFor: t.not_suitable_for ?? [],
+    languages: t.languages,
+    pickupInfo: t.pickup_info,
+    cancellationInfo: t.cancellation_info,
+    itinerary: days.map((d) => ({ id: d.id, day: `Day ${d.day_number}`, title: d.title, detail: d.description })),
     highlights: t.highlights ?? [],
     difficulty: (t.difficulty as PublicTour['difficulty']) ?? 'Easy',
     bestFor: t.best_for ?? '',
@@ -77,6 +98,12 @@ function staticTourMap(): PublicTour[] {
     image: t.image,
     gallery: t.gallery,
     includes: t.includes,
+    excludes: [],
+    notSuitableFor: [],
+    languages: null,
+    pickupInfo: null,
+    cancellationInfo: null,
+    itinerary: t.itinerary.map((d, i) => ({ id: `${t.slug}-${i}`, day: d.day, title: d.title, detail: d.detail })),
     highlights: t.highlights,
     difficulty: t.difficulty,
     bestFor: t.bestFor,
@@ -98,7 +125,7 @@ export function useTours() {
       try {
         const { data, error } = await supabase
           .from('tours')
-          .select('*, images:tour_images(*)')
+          .select('*, images:tour_images(*), itinerary:tour_itinerary(*)')
           .eq('is_active', true)
           .order('created_at', { ascending: true });
         if (error) throw error;
@@ -137,7 +164,7 @@ export function useTour(slug: string | undefined) {
       try {
         const { data, error } = await supabase
           .from('tours')
-          .select('*, images:tour_images(*)')
+          .select('*, images:tour_images(*), itinerary:tour_itinerary(*)')
           .eq('slug', slug)
           .maybeSingle();
         if (error) throw error;
@@ -263,6 +290,30 @@ export function useFaqs() {
   return items;
 }
 
+export function useServices() {
+  const [items, setItems] = useState<ServiceRow[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('services')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true });
+        if (error) throw error;
+        if (active) setItems((data as ServiceRow[]) ?? []);
+      } catch (err) {
+        console.error('Failed to load services from Supabase:', err);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  return items;
+}
+
 export function useSettings() {
   const [settings, setSettings] = useState<SettingsRow | null>(null);
 
@@ -316,7 +367,7 @@ export function useBlogPosts() {
 }
 
 export function useBlogPost(slug: string | undefined) {
-  const [post, setPost] = useState<BlogPostRow | null>(null);
+  const [post, setPost] = useState<BlogPostWithImages | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -329,11 +380,12 @@ export function useBlogPost(slug: string | undefined) {
       try {
         const { data, error } = await supabase
           .from('blog_posts')
-          .select('*')
+          .select('*, images:blog_post_images(*)')
           .eq('slug', slug)
           .maybeSingle();
         if (error) throw error;
-        if (active) setPost((data as BlogPostRow) ?? null);
+        const row = data as (BlogPostRow & { images: BlogPostWithImages['images'] }) | null;
+        if (active) setPost(row ? { ...row, images: [...row.images].sort((a, b) => a.sort_order - b.sort_order) } : null);
       } catch (err) {
         console.error(`Failed to load blog post "${slug}" from Supabase:`, err);
       } finally {
@@ -457,9 +509,9 @@ export function useDestination(slug: string | undefined) {
 
 const HOME_CONTENT_FALLBACK: Omit<HomeContentRow, 'id' | 'updated_at'> = {
   hero_eyebrow: 'Explore the Wild. Discover Yourself.',
-  hero_heading_line1: 'Unforgettable Journeys',
-  hero_heading_line2: 'Lifetime Memories',
-  hero_description: 'Experience the beauty of Africa with Alcka Safaris. Where every journey is crafted with passion and care.',
+  hero_heading_line1: 'Planning a Safari',
+  hero_heading_line2: "Shouldn't Be a Gamble",
+  hero_description: 'Experience the beauty of Africa with Alcka Safaris & Tours. Where every journey is crafted with passion and care.',
   hero_primary_button_text: 'Explore Tours',
   hero_primary_button_link: '/tours',
   hero_secondary_button_text: 'Learn More',
@@ -469,7 +521,7 @@ const HOME_CONTENT_FALLBACK: Omit<HomeContentRow, 'id' | 'updated_at'> = {
   hero_video_url: null,
   mission_eyebrow: 'Our Mission',
   mission_heading: 'Connecting travelers with the true beauty of Rwanda',
-  mission_description: 'Alcka Safaris creates unforgettable journeys through the Land of a Thousand Hills. We connect travelers with breathtaking landscapes, incredible wildlife, vibrant culture, and genuine Rwandan hospitality — while championing sustainable tourism that gives back to communities and conservation.',
+  mission_description: 'Alcka Safaris & Tours creates unforgettable journeys through the Land of a Thousand Hills. We connect travelers with breathtaking landscapes, incredible wildlife, vibrant culture, and genuine Rwandan hospitality — while championing sustainable tourism that gives back to communities and conservation.',
   mission_link_text: 'Learn more about us',
   mission_image_1_url: null,
   mission_image_1_alt: 'Sunset over Lake Kivu',
@@ -613,7 +665,7 @@ const ABOUT_CONTENT_FALLBACK: Omit<AboutContentRow, 'id' | 'updated_at'> = {
   hero_image_alt: 'Travelers on a Rwandan safari',
   story_eyebrow: 'Our Story',
   story_heading: "Born from a love of Rwanda's landscapes and people",
-  story_paragraph_1: 'Alcka Safaris was founded by passionate Rwandan travel enthusiasts who believe every visitor deserves to experience the true beauty of Rwanda beyond the ordinary.',
+  story_paragraph_1: 'Alcka Safaris & Tours was founded by passionate Rwandan travel enthusiasts who believe every visitor deserves to experience the true beauty of Rwanda beyond the ordinary.',
   story_paragraph_2: "Our team specializes in authentic travel experiences, luxury safaris, cultural immersion, and personalized adventures that celebrate Rwanda's wildlife, people, history, and natural wonders.",
   story_paragraph_3: 'We partner with local communities, experienced guides, conservation initiatives, and trusted hospitality providers to ensure every journey creates lasting memories while supporting sustainable tourism.',
   story_paragraph_4: "Whether you dream of trekking mountain gorillas, exploring Kigali's vibrant culture, relaxing by Lake Kivu, or discovering hidden gems across the country, our team is committed to making every moment extraordinary.",
@@ -701,15 +753,39 @@ export function useAboutValues(): AboutValueRow[] {
   return items;
 }
 
+export function useTeamMembers(): TeamMemberRow[] {
+  const [items, setItems] = useState<TeamMemberRow[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('team_members')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true });
+        if (error) throw error;
+        if (active) setItems((data as TeamMemberRow[]) ?? []);
+      } catch (err) {
+        console.error('Failed to load team members from Supabase:', err);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  return items;
+}
+
 // ============ WHY CHOOSE US PAGE CONTENT ============
 
 const WHY_CHOOSE_US_CONTENT_FALLBACK: Omit<WhyChooseUsContentRow, 'id' | 'updated_at'> = {
   hero_eyebrow: 'Why Choose Us',
-  hero_title: 'Six reasons travelers trust Alcka Safaris',
+  hero_title: 'Six reasons travelers trust Alcka Safaris & Tours',
   hero_subtitle: 'We have spent a decade perfecting the art of Rwandan travel, here is what sets us apart.',
   hero_image_url: null,
   hero_image_alt: 'Safari jeep on a Rwandan savanna trail',
-  difference_eyebrow: 'The Alcka Safaris Difference',
+  difference_eyebrow: 'The Alcka Safaris & Tours Difference',
   difference_title: 'Premium service at every step of your journey',
   difference_description: 'From the moment you inquire to the day you fly home, we obsess over the details so you can be fully present.',
   steps_eyebrow: 'How It Works',
@@ -720,7 +796,7 @@ const WHY_CHOOSE_US_CONTENT_FALLBACK: Omit<WhyChooseUsContentRow, 'id' | 'update
     { num: '03', title: 'Travel With Ease', text: 'Your private guide handles every detail while you simply enjoy Rwanda.' },
     { num: '04', title: 'Return With Memories', text: 'Come home with stories, photos, and friendships that last a lifetime.' },
   ],
-  cta_heading: 'Experience the Alcka Safaris difference for yourself',
+  cta_heading: 'Experience the Alcka Safaris & Tours difference for yourself',
   cta_button_text: 'Plan your journey',
   cta_button_link: '/booking',
   seo_title: null,
@@ -763,6 +839,128 @@ export function useWhyChooseUsContent(): WhyChooseUsContentRow & { loading: bool
   return { ...content, loading };
 }
 
+// ============ TOURS PAGE CONTENT ============
+
+const TOURS_CONTENT_FALLBACK: Omit<ToursContentRow, 'id' | 'updated_at'> = {
+  hero_eyebrow: 'Tour Packages',
+  hero_title: 'Find your perfect Rwandan journey',
+  hero_subtitle: 'Each itinerary is fully customizable — adjust the pace, upgrade your stay, or combine tours to build your dream trip.',
+  hero_image_url: null,
+  hero_image_alt: 'Giraffes crossing the Rwandan savanna',
+  seo_title: null,
+  seo_description: null,
+};
+
+export function useToursContent(): ToursContentRow & { loading: boolean } {
+  const [content, setContent] = useState<ToursContentRow>({
+    id: '',
+    updated_at: '',
+    ...TOURS_CONTENT_FALLBACK,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('tours_content').select('*').maybeSingle();
+        if (error) throw error;
+        if (active && data) {
+          const row = data as ToursContentRow;
+          const merged = { ...row };
+          type TextKey = keyof typeof TOURS_CONTENT_FALLBACK;
+          for (const key of Object.keys(TOURS_CONTENT_FALLBACK) as TextKey[]) {
+            if (merged[key] == null) merged[key] = TOURS_CONTENT_FALLBACK[key];
+          }
+          setContent(merged);
+        }
+      } catch (err) {
+        console.error('Failed to load Tours page content from Supabase, using defaults:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  return { ...content, loading };
+}
+
+// ============ SHARED PAGE HERO BANNERS ============
+// Blog, FAQ, Destinations, Booking, Contact, Connect, Gallery — see
+// supabase/migrations/20261009020000_page_heroes_cms.sql. Home, About, Why
+// Choose Us, and Tours have their own dedicated content hooks above.
+
+const PAGE_HERO_FALLBACKS: Record<PageHeroSlug, Omit<PageHeroRow, 'id' | 'slug' | 'updated_at'>> = {
+  blog: {
+    hero_eyebrow: 'Blog', hero_title: 'Stories from the Land of a Thousand Hills',
+    hero_subtitle: 'Travel tips, conservation stories, and tales from the road — straight from the heart of Rwanda.',
+    hero_image_url: null, hero_image_alt: 'Sunlight through a Rwandan forest trail',
+  },
+  faq: {
+    hero_eyebrow: 'FAQ', hero_title: 'Questions, answered',
+    hero_subtitle: "Everything you need to know before traveling to Rwanda. Can't find your answer? Reach out and we'll be glad to help.",
+    hero_image_url: null, hero_image_alt: 'Sunlight through a Rwandan forest trail',
+  },
+  destinations: {
+    hero_eyebrow: 'Destinations', hero_title: 'Explore the Land of a Thousand Hills',
+    hero_subtitle: 'From misty volcanoes and ancient rainforest to savanna plains and Great Lakes — discover the places that make Rwanda unforgettable.',
+    hero_image_url: null, hero_image_alt: 'Aerial view of Rwandan rainforest',
+  },
+  booking: {
+    hero_eyebrow: 'Book Your Adventure', hero_title: 'Start planning your Rwandan journey',
+    hero_subtitle: 'Share a few details and our team will craft a personalized itinerary within 24 hours — no obligation, just inspiration.',
+    hero_image_url: null, hero_image_alt: 'Travelers in a safari jeep',
+  },
+  contact: {
+    hero_eyebrow: 'Contact', hero_title: null, hero_subtitle: null,
+    hero_image_url: null, hero_image_alt: 'Kigali cityscape by day',
+  },
+  connect: {
+    hero_eyebrow: 'Travel better, explore more', hero_title: null,
+    hero_subtitle: 'Everything you need to start your Rwandan journey, one tap away.',
+    hero_image_url: null, hero_image_alt: 'Kigali cityscape by day',
+  },
+  gallery: {
+    hero_eyebrow: 'Gallery', hero_title: 'Rwanda in pictures',
+    hero_subtitle: 'A glimpse of the landscapes, wildlife, and culture that await you.',
+    hero_image_url: null, hero_image_alt: 'Canopy walkway bridge in Nyungwe forest',
+  },
+};
+
+export function usePageHero(slug: PageHeroSlug): PageHeroRow & { loading: boolean } {
+  const fallback = PAGE_HERO_FALLBACKS[slug];
+  const [content, setContent] = useState<PageHeroRow>({ id: '', slug, updated_at: '', ...fallback });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('page_heroes').select('*').eq('slug', slug).maybeSingle();
+        if (error) throw error;
+        if (active && data) {
+          const row = data as PageHeroRow;
+          const merged = { ...row };
+          type TextKey = keyof typeof fallback;
+          for (const key of Object.keys(fallback) as TextKey[]) {
+            if (merged[key] == null) merged[key] = fallback[key];
+          }
+          setContent(merged);
+        }
+      } catch (err) {
+        console.error(`Failed to load page hero "${slug}" from Supabase, using defaults:`, err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [slug, fallback]);
+
+  return { ...content, loading };
+}
+
 // ============ LEGAL PAGES ============
 
 const LEGAL_PAGE_FALLBACKS: Record<string, Omit<LegalPageRow, 'id' | 'updated_at'>> = {
@@ -792,16 +990,17 @@ const LEGAL_PAGE_FALLBACKS: Record<string, Omit<LegalPageRow, 'id' | 'updated_at
     updated_label: 'This page was last reviewed on the date this site was published.',
     seo_description: null,
     content: `
-      <p>This Privacy Policy explains what information {{site_name}} ("we", "us") collects through this website and how it is used. It covers only the data this site actually collects, through the booking form, contact form, and newsletter signup, described honestly below.</p>
+      <p>This Privacy Policy explains what information {{site_name}} ("we", "us") collects through this website and how it is used. It covers only the data this site actually collects, through the booking form, contact form, newsletter signup, and basic visitor analytics, described honestly below.</p>
       <h2>Information we collect</h2>
       <ul>
         <li><strong>Booking requests:</strong> name, email, phone, travel dates, group size, budget, and any details you share about your trip.</li>
         <li><strong>Contact form:</strong> name, email, and the content of your message.</li>
         <li><strong>Newsletter signup:</strong> your email address only.</li>
+        <li><strong>Basic visitor analytics:</strong> we use Google Analytics and a first-party pageview log to understand which pages are visited and how often. Neither stores your name, email, or any other personally identifying information, and the first-party log does not use cookies or track you across visits.</li>
       </ul>
-      <p>We do not use analytics or advertising cookies on this site at this time, and we do not sell your data to third parties.</p>
+      <p>We do not use advertising cookies on this site, and we do not sell your data to third parties.</p>
       <h2>How we use it</h2>
-      <p>We use the information you submit to respond to booking requests and messages, and to send newsletter updates to subscribers who opt in. We do not use it for any other purpose.</p>
+      <p>We use the information you submit to respond to booking requests and messages, and to send newsletter updates to subscribers who opt in. We use analytics data only in aggregate, to understand site usage and improve the website. We do not use your information for any other purpose.</p>
       <h2>Data storage</h2>
       <p>Submissions are stored securely in our database provider (Supabase) and are only accessible to authorized staff of {{site_name}}.</p>
       <h2>Your rights</h2>
@@ -819,14 +1018,15 @@ const LEGAL_PAGE_FALLBACKS: Record<string, Omit<LegalPageRow, 'id' | 'updated_at
       <h2>What we use</h2>
       <ul>
         <li><strong>Authentication session (admin only):</strong> when a staff member logs into the admin dashboard, a session token is stored in the browser to keep them signed in. This does not apply to regular site visitors.</li>
+        <li><strong>Analytics:</strong> this site uses Google Analytics (a cookie-based tool) to understand visitor traffic. It also logs basic pageview data (page path and a temporary, non-identifying per-tab session id) directly to our own database, without cookies, to show us which pages are popular — this data cannot be linked back to you personally.</li>
       </ul>
       <h2>What we don't use</h2>
-      <p>This site does not currently use analytics cookies, advertising cookies, or third-party tracking scripts of any kind.</p>
+      <p>This site does not use advertising cookies or third-party tracking/retargeting scripts.</p>
       <h2>Changes</h2>
-      <p>If analytics or marketing tools are added to this site in the future, this page will be updated to reflect them, and consent will be requested where required by law.</p>
+      <p>If additional analytics or marketing tools are added to this site in the future, this page will be updated to reflect them, and consent will be requested where required by law.</p>
       <h2>Contact</h2>
       <p>Questions about this policy can be sent to <a href="mailto:{{email}}">{{email}}</a>.</p>
-      <p class="legal-notice"><strong>Note:</strong> this page reflects the site's actual current implementation (no analytics/tracking cookies exist in the codebase as of this writing). It should still be reviewed by qualified legal counsel, and updated immediately if analytics or marketing tools are ever added.</p>
+      <p class="legal-notice"><strong>Note:</strong> this page reflects the site's actual current implementation as of this writing. It should still be reviewed by qualified legal counsel, and updated immediately if further analytics or marketing tools are added.</p>
     `,
   },
 };

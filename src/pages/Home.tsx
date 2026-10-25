@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Star, Quote, MapPin, Compass, Route, Car, Clock, ShieldCheck, Leaf } from 'lucide-react';
+import { ArrowRight, MapPin, Compass, Route, Car, Clock, ShieldCheck, Leaf, Star } from 'lucide-react';
 import Reveal from '@/components/Reveal';
 import HeroMedia from '@/components/HeroMedia';
 import StatCounter from '@/components/StatCounter';
@@ -7,8 +7,9 @@ import SectionHeading from '@/components/SectionHeading';
 import { TourCardGrid } from '@/components/TourCard';
 import { images } from '@/data/images';
 import heroElephantSunset from '@/assets/hero-elephant-sunset.jpg';
-import { useTours, useTestimonials, useDestinations, useHomeContent, useHomeStats, useHomeFeatures } from '@/lib/hooks';
+import { useTours, useDestinations, useHomeContent, useHomeStats, useHomeFeatures, useAboutContent, useSettings, useServices } from '@/lib/hooks';
 import { useMeta, SITE_NAME } from '@/lib/seo';
+import { Plane, Building2, Briefcase, CalendarCheck, Bike } from 'lucide-react';
 
 const iconMap = {
   Compass,
@@ -17,6 +18,11 @@ const iconMap = {
   Clock,
   ShieldCheck,
   Leaf,
+  Plane,
+  Building2,
+  Briefcase,
+  CalendarCheck,
+  Bike,
 } as const;
 
 function FeatureIcon({ name }: { name: string }) {
@@ -28,11 +34,15 @@ export default function Home() {
   const { tours } = useTours();
   const featuredTours = tours.filter((t) => t.featured);
   const homeTours = featuredTours.length > 0 ? featuredTours : tours.slice(0, 3);
-  const testimonials = useTestimonials();
   const { destinations } = useDestinations();
   const content = useHomeContent();
   const stats = useHomeStats();
   const features = useHomeFeatures();
+  // Mission & Vision still lives in about_content (edited under Admin ->
+  // About Page) even though the section now renders here on Home.
+  const aboutContent = useAboutContent();
+  const settings = useSettings();
+  const services = useServices();
   useMeta({
     title: SITE_NAME,
     description:
@@ -43,55 +53,113 @@ export default function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-beige-50 pt-32 pb-16 lg:pt-40 lg:pb-24">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 lg:gap-16 lg:px-8">
-          <div>
-            <div className="mb-5 flex animate-fade-in items-center gap-3">
-              <span className="h-px w-8 bg-gold-500" />
-              <p className="text-xs font-semibold uppercase tracking-wide2 text-charcoal-500">
-                {content.hero_eyebrow}
-              </p>
-            </div>
-            <h1 className="animate-fade-up font-display text-4xl font-bold leading-[1.08] text-balance sm:text-5xl lg:text-6xl">
-              <span className="text-forest-800">{content.hero_heading_line1}</span>{' '}
-              <span className="block text-gradient-gold">{content.hero_heading_line2}</span>
-            </h1>
-            <p
-              className="mt-6 max-w-md animate-fade-up text-base leading-relaxed text-charcoal-600 md:text-lg"
-              style={{ animationDelay: '150ms' }}
-            >
-              {content.hero_description}
+      <section className="relative flex h-screen min-h-[600px] items-center overflow-hidden">
+        <HeroMedia
+          videoUrl={content.hero_video_url}
+          imageUrl={content.hero_image_url || heroElephantSunset}
+          imageAlt={content.hero_image_alt || ''}
+          className="absolute inset-0 h-full w-full object-cover"
+          loading={content.loading}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-950/60 via-forest-950/40 to-forest-950/85" />
+
+        <div className="relative mx-auto w-full max-w-4xl px-5 text-center lg:px-8">
+          <div className="mb-5 flex animate-fade-in items-center justify-center gap-3">
+            <span className="h-px w-8 bg-gold-500" />
+            <p className="text-xs font-semibold uppercase tracking-wide2 text-gold-300">
+              {content.hero_eyebrow}
             </p>
-            <div
-              className="mt-9 flex animate-fade-up flex-col gap-4 sm:flex-row"
-              style={{ animationDelay: '300ms' }}
+            <span className="h-px w-8 bg-gold-500" />
+          </div>
+          <h1 className="mx-auto animate-fade-up font-display text-4xl font-bold leading-[1.08] text-balance text-white sm:text-5xl lg:text-6xl">
+            {content.hero_heading_line1}{' '}
+            <span className="block text-gradient-gold">{content.hero_heading_line2}</span>
+          </h1>
+          <p
+            className="mx-auto mt-6 max-w-xl animate-fade-up text-base leading-relaxed text-white/85 md:text-lg"
+            style={{ animationDelay: '150ms' }}
+          >
+            {content.hero_description}
+          </p>
+          <div
+            className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-4 sm:flex-row"
+            style={{ animationDelay: '300ms' }}
+          >
+            <Link
+              to={content.hero_primary_button_link || '/tours'}
+              className="group flex items-center justify-center gap-2 rounded-full bg-gold-500 px-8 py-4 text-base font-semibold text-forest-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-xl hover:shadow-gold-500/30"
             >
-              <Link
-                to={content.hero_primary_button_link || '/tours'}
-                className="group flex items-center justify-center gap-2 rounded-full bg-gold-500 px-8 py-4 text-base font-semibold text-forest-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-xl hover:shadow-gold-500/30"
-              >
-                {content.hero_primary_button_text}
-                <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
-              <Link
-                to={content.hero_secondary_button_link || '/about'}
-                className="flex items-center justify-center rounded-full border border-charcoal-300 px-8 py-4 text-base font-semibold text-charcoal-800 transition-all duration-300 hover:border-charcoal-400 hover:bg-beige-100"
-              >
-                {content.hero_secondary_button_text}
-              </Link>
+              {content.hero_primary_button_text}
+              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+            <Link
+              to={content.hero_secondary_button_link || '/about'}
+              className="flex items-center justify-center rounded-full border border-white/40 px-8 py-4 text-base font-semibold text-white transition-all duration-300 hover:bg-white/10"
+            >
+              {content.hero_secondary_button_text}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Trust / review links */}
+      {(settings?.google_reviews_url || settings?.tripadvisor_url) && (
+        <section className="bg-beige-50 py-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-4 px-5 sm:gap-6 lg:px-8">
+            <p className="text-xs font-semibold uppercase tracking-wide2 text-charcoal-500">Top Rated On:</p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {settings.tripadvisor_url && (
+                <a
+                  href={settings.tripadvisor_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-charcoal-700 shadow-sm ring-1 ring-beige-200 transition-colors hover:ring-gold-400"
+                >
+                  <Star className="h-4 w-4 fill-gold-400 text-gold-400" /> Tripadvisor
+                </a>
+              )}
+              {settings.google_reviews_url && (
+                <a
+                  href={settings.google_reviews_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-charcoal-700 shadow-sm ring-1 ring-beige-200 transition-colors hover:ring-gold-400"
+                >
+                  <Star className="h-4 w-4 fill-gold-400 text-gold-400" /> Google Reviews
+                </a>
+              )}
             </div>
           </div>
+        </section>
+      )}
 
-          <Reveal delay={150} className="relative">
-            <div className="aspect-[6/5] overflow-hidden rounded-[2rem] sm:aspect-[4/3] lg:aspect-[5/4]">
-              <HeroMedia
-                videoUrl={content.hero_video_url}
-                imageUrl={content.hero_image_url || heroElephantSunset}
-                imageAlt={content.hero_image_alt || ''}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          </Reveal>
+      {/* Mission & Vision */}
+      <section className="bg-white py-24">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <div className="grid gap-7 md:grid-cols-2">
+            <Reveal>
+              <div className="h-full rounded-3xl bg-forest-900 p-9 text-white">
+                <p className="text-sm font-semibold uppercase tracking-wide2 text-gold-300">{aboutContent.mission_eyebrow}</p>
+                <h3 className="mt-3 font-display text-2xl font-bold leading-snug">
+                  {aboutContent.mission_heading}
+                </h3>
+                <p className="mt-4 text-sm leading-relaxed text-white/75">
+                  {aboutContent.mission_description}
+                </p>
+              </div>
+            </Reveal>
+            <Reveal delay={120}>
+              <div className="h-full rounded-3xl border border-gold-300 bg-gold-50 p-9">
+                <p className="text-sm font-semibold uppercase tracking-wide2 text-gold-700">{aboutContent.vision_eyebrow}</p>
+                <h3 className="mt-3 font-display text-2xl font-bold leading-snug text-charcoal-900">
+                  {aboutContent.vision_heading}
+                </h3>
+                <p className="mt-4 text-sm leading-relaxed text-charcoal-600">
+                  {aboutContent.vision_description}
+                </p>
+              </div>
+            </Reveal>
+          </div>
         </div>
       </section>
 
@@ -111,50 +179,27 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Intro / mission */}
-      <section className="bg-beige-50 py-24">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid items-center gap-14 lg:grid-cols-2">
-            <Reveal>
-              <p className="mb-3 text-sm font-semibold uppercase tracking-wide2 text-gold-600">{content.mission_eyebrow}</p>
-              <h2 className="font-display text-3xl font-bold leading-tight text-charcoal-900 md:text-4xl text-balance">
-                {content.mission_heading}
-              </h2>
-              <p className="mt-5 text-base leading-relaxed text-charcoal-600">
-                {content.mission_description}
-              </p>
-              <Link
-                to="/about"
-                className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-forest-700 transition-colors hover:text-forest-900"
-              >
-                {content.mission_link_text}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Reveal>
-
-            <Reveal delay={150} className="relative">
-              <div className="grid grid-cols-2 gap-4">
-                <img
-                  src={content.mission_image_1_url || images.kivuSunset}
-                  alt={content.mission_image_1_alt || ''}
-                  loading="lazy" decoding="async"
-                  className="h-64 w-full rounded-2xl object-cover shadow-lg"
-                />
-                <img
-                  src={content.mission_image_2_url || images.savannaGiraffes}
-                  alt={content.mission_image_2_alt || ''}
-                  loading="lazy" decoding="async"
-                  className="mt-8 h-64 w-full rounded-2xl object-cover shadow-lg"
-                />
-              </div>
-              <div className="absolute -bottom-6 -left-6 hidden rounded-2xl bg-white p-5 shadow-xl ring-1 ring-black/5 md:block">
-                <p className="font-display text-3xl font-bold text-forest-700">{content.mission_badge_value}</p>
-                <p className="text-xs uppercase tracking-wide text-charcoal-500">{content.mission_badge_label}</p>
-              </div>
-            </Reveal>
+      {/* Services */}
+      {services.length > 0 && (
+        <section className="bg-beige-50 py-24">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8">
+            <SectionHeading eyebrow="What We Offer" title="Our Services" />
+            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {services.map((service, i) => (
+                <Reveal key={service.id} delay={i * 70}>
+                  <div className="h-full rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5 transition-transform duration-300 hover:-translate-y-1.5">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-700 text-gold-300">
+                      <FeatureIcon name={service.icon} />
+                    </div>
+                    <h3 className="mt-4 font-display text-base font-bold text-charcoal-900">{service.title}</h3>
+                    {service.description && <p className="mt-2 text-sm leading-relaxed text-charcoal-500">{service.description}</p>}
+                  </div>
+                </Reveal>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Features */}
       <section className="bg-white py-24">
@@ -177,15 +222,6 @@ export default function Home() {
               </Reveal>
             ))}
           </div>
-          <Reveal className="mt-12 text-center">
-            <Link
-              to="/why-choose-us"
-              className="inline-flex items-center gap-2 rounded-full border border-forest-700 px-7 py-3 text-sm font-semibold text-forest-700 transition-all duration-300 hover:bg-forest-700 hover:text-white"
-            >
-              {content.features_cta_text}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Reveal>
         </div>
       </section>
 
@@ -253,54 +289,15 @@ export default function Home() {
       </section>
       )}
 
-      {/* Testimonials */}
-      {testimonials.length > 0 && (
-      <section className="relative overflow-hidden bg-forest-900 py-24 text-white">
-        <img
-          src={content.testimonials_bg_image_url || images.canopyBridge}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover opacity-10"
-        />
-        <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
-          <SectionHeading
-            eyebrow={content.testimonials_eyebrow ?? undefined}
-            title={content.testimonials_title ?? ''}
-            description={content.testimonials_description ?? undefined}
-            light
-          />
-          <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {testimonials.map((t, i) => (
-              <Reveal key={t.name} delay={i * 90}>
-                <figure className="flex h-full flex-col rounded-3xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur-sm transition-colors duration-300 hover:bg-white/10">
-                  <Quote className="h-8 w-8 text-gold-400" />
-                  <div className="mt-3 flex gap-0.5 text-gold-400">
-                    {Array.from({ length: t.rating }).map((_, s) => (
-                      <Star key={s} className="h-4 w-4 fill-gold-400" />
-                    ))}
-                  </div>
-                  <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-white/85">
-                    “{t.quote}”
-                  </blockquote>
-                  <figcaption className="mt-5 border-t border-white/10 pt-4">
-                    <p className="font-display text-base font-semibold text-white">{t.name}</p>
-                    <p className="text-xs text-gold-300">{t.country}</p>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
-
       {/* Final CTA */}
-      <section className="relative overflow-hidden">
-        <img
-          src={content.cta_bg_image_url || images.heroLandscape}
-          alt="Rwanda's thousand hills landscape"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+      <section className="relative overflow-hidden bg-forest-950">
+        {!content.loading && (
+          <img
+            src={content.cta_bg_image_url || images.heroLandscape}
+            alt="Rwanda's thousand hills landscape"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
         <div className="absolute inset-0 bg-forest-950/80" />
         <div className="relative mx-auto max-w-3xl px-5 py-24 text-center lg:px-8">
           <Reveal>

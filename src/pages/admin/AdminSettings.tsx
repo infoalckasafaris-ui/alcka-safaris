@@ -1,9 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Upload, Check, Save } from 'lucide-react';
+import { Loader2, Upload, Check, Save, Star } from 'lucide-react';
 import { fetchSettings, updateSettings, uploadLogo } from '@/lib/api/admin';
 import type { SettingsRow } from '@/lib/types';
 import { PageHeader } from '@/components/AdminUI';
 import { useToast } from '@/lib/toast';
+
+// Permissive but meaningful: must be empty (field is optional) or a
+// well-formed http(s) URL — rejects obvious typos/garbage without being
+// fussy about which domain it points to.
+function isValidOptionalUrl(value: string | null | undefined): boolean {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 export default function AdminSettings() {
   const [loading, setLoading] = useState(true);
@@ -13,6 +26,9 @@ export default function AdminSettings() {
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState<Partial<SettingsRow>>({});
   const toast = useToast();
+
+  const googleReviewsValid = isValidOptionalUrl(form.google_reviews_url);
+  const tripadvisorValid = isValidOptionalUrl(form.tripadvisor_url);
 
   useEffect(() => {
     (async () => {
@@ -47,6 +63,10 @@ export default function AdminSettings() {
   };
 
   const handleSave = async () => {
+    if (!googleReviewsValid || !tripadvisorValid) {
+      toast.error('Fix the invalid review link(s) before saving.');
+      return;
+    }
     setSaving(true);
     try {
       await updateSettings(form);
@@ -125,6 +145,30 @@ export default function AdminSettings() {
           <Field label="Instagram URL"><input className="input-lux" value={form.instagram_url ?? ''} onChange={(e) => update('instagram_url', e.target.value)} /></Field>
           <Field label="Twitter URL"><input className="input-lux" value={form.twitter_url ?? ''} onChange={(e) => update('twitter_url', e.target.value)} /></Field>
           <Field label="YouTube URL"><input className="input-lux" value={form.youtube_url ?? ''} onChange={(e) => update('youtube_url', e.target.value)} /></Field>
+          <Field label="LinkedIn URL"><input className="input-lux" value={form.linkedin_url ?? ''} onChange={(e) => update('linkedin_url', e.target.value)} /></Field>
+        </div>
+
+        <p className="pt-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-charcoal-500">
+          <Star className="h-3.5 w-3.5" /> Trust / Review Links
+        </p>
+        <p className="text-xs text-charcoal-400">Shown in the "Top Rated On" section below the homepage hero. Leave blank to hide a badge.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Google Reviews URL" error={!googleReviewsValid ? 'Must be a valid http(s) link.' : undefined}>
+            <input
+              className="input-lux"
+              placeholder="https://g.page/r/..."
+              value={form.google_reviews_url ?? ''}
+              onChange={(e) => update('google_reviews_url', e.target.value)}
+            />
+          </Field>
+          <Field label="Tripadvisor URL" error={!tripadvisorValid ? 'Must be a valid http(s) link.' : undefined}>
+            <input
+              className="input-lux"
+              placeholder="https://www.tripadvisor.com/..."
+              value={form.tripadvisor_url ?? ''}
+              onChange={(e) => update('tripadvisor_url', e.target.value)}
+            />
+          </Field>
         </div>
 
         <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Default SEO</p>
@@ -149,11 +193,12 @@ export default function AdminSettings() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-charcoal-500">{label}</span>
       {children}
+      {error && <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>}
     </label>
   );
 }

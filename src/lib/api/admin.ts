@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES, MAX_LOGO_BYTES } from '../upload';
-import type { MessageRow, MessageInsert, BlogPostRow, SettingsRow } from '../types';
+import type { MessageRow, MessageInsert, BlogPostRow, BlogPostImageRow, SettingsRow } from '../types';
 
 // ============ MESSAGES ============
 
@@ -77,6 +77,35 @@ export async function uploadBlogImage(file: File): Promise<string> {
   if (error) throw error;
   const { data } = supabase.storage.from('blog-images').getPublicUrl(path);
   return data.publicUrl;
+}
+
+// ============ BLOG POST IMAGES (additional gallery, up to 20) ============
+
+export const MAX_BLOG_POST_IMAGES = 20;
+
+export async function fetchBlogPostImagesAdmin(blogPostId: string): Promise<BlogPostImageRow[]> {
+  const { data, error } = await supabase
+    .from('blog_post_images')
+    .select('*')
+    .eq('blog_post_id', blogPostId)
+    .order('sort_order', { ascending: true });
+  if (error) throw error;
+  return data as BlogPostImageRow[];
+}
+
+export async function addBlogPostImage(blogPostId: string, imageUrl: string, sortOrder: number): Promise<BlogPostImageRow> {
+  const { data, error } = await supabase
+    .from('blog_post_images')
+    .insert({ blog_post_id: blogPostId, image_url: imageUrl, sort_order: sortOrder })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as BlogPostImageRow;
+}
+
+export async function deleteBlogPostImage(id: string): Promise<void> {
+  const { error } = await supabase.from('blog_post_images').delete().eq('id', id);
+  if (error) throw error;
 }
 
 // ============ SETTINGS ============

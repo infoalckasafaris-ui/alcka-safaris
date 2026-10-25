@@ -11,10 +11,15 @@ import {
   MessageSquare,
   Send,
   ArrowRight,
+  Eye,
+  Users as UsersIcon,
+  TrendingUp,
+  ExternalLink,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { StatCard, PageHeader, Badge, EmptyState } from '@/components/AdminUI';
 import type { BookingRow, MessageRow, TourRow, BlogPostRow, TestimonialRow } from '@/lib/types';
+import { fetchVisitorStats, type VisitorStats } from '@/lib/api/analytics';
 
 type Stats = {
   totalTours: number;
@@ -38,6 +43,25 @@ export default function AdminDashboard() {
   const [recentTestimonials, setRecentTestimonials] = useState<TestimonialRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [visitorStats, setVisitorStats] = useState<VisitorStats | null>(null);
+  const [visitorError, setVisitorError] = useState('');
+  const [visitorLoading, setVisitorLoading] = useState(true);
+
+  useEffect(() => {
+    // Visitor analytics are fetched separately from the business-data
+    // stats below — a failure here (or while the first page_views rows are
+    // still accumulating) must never block the rest of the dashboard.
+    (async () => {
+      try {
+        setVisitorStats(await fetchVisitorStats());
+      } catch (err) {
+        console.error('Failed to load visitor stats:', err);
+        setVisitorError(err instanceof Error ? err.message : 'Failed to load visitor stats.');
+      } finally {
+        setVisitorLoading(false);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -123,6 +147,62 @@ export default function AdminDashboard() {
   return (
     <div>
       <PageHeader title="Dashboard" description="Welcome back — here's what's happening with your tours." />
+
+      {/* Website visitors — real first-party pageview tracking, kept
+          clearly separate from the business-data counts below (bookings,
+          tours, etc. are not visitor traffic). */}
+      <div className="mb-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-charcoal-900">Website Visitors</h2>
+            <p className="mt-0.5 text-xs text-charcoal-500">
+              {visitorStats?.trackingSince
+                ? `First-party tracking, active since ${new Date(visitorStats.trackingSince).toLocaleDateString('en-GB', { dateStyle: 'medium' })}.`
+                : 'First-party tracking is live — numbers will build up as visitors arrive.'}
+            </p>
+          </div>
+          <a
+            href="https://analytics.google.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 text-sm font-semibold text-forest-700 hover:text-forest-900"
+          >
+            Full report in Google Analytics <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+
+        {visitorLoading ? (
+          <p className="text-sm text-charcoal-400">Loading visitor stats…</p>
+        ) : visitorError ? (
+          <p className="text-sm text-red-600">Unable to load visitor stats. {visitorError}</p>
+        ) : (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard label="Visitors (Last 7 Days)" value={visitorStats?.visitors7d ?? 0} icon={UsersIcon} color="forest" />
+              <StatCard label="Page Views (Last 7 Days)" value={visitorStats?.pageViews7d ?? 0} icon={Eye} color="blue" />
+              <StatCard label="Visitors (Last 30 Days)" value={visitorStats?.visitors30d ?? 0} icon={UsersIcon} color="gold" />
+              <StatCard label="Page Views (Last 30 Days)" value={visitorStats?.pageViews30d ?? 0} icon={TrendingUp} color="charcoal" />
+            </div>
+
+            {visitorStats && visitorStats.topPages.length > 0 && (
+              <div className="mt-6">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Most Visited Pages (Last 30 Days)</p>
+                <ul className="space-y-2">
+                  {visitorStats.topPages.map((p) => (
+                    <li key={p.path} className="flex items-center justify-between rounded-xl bg-beige-50 px-4 py-2.5">
+                      <span className="truncate text-sm font-medium text-charcoal-700">{p.path}</span>
+                      <span className="text-sm font-semibold text-charcoal-500">{p.views} views</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Business data */}
+      <h2 className="mb-4 font-display text-lg font-bold text-charcoal-900">Business Overview</h2>
 
       {/* Stats grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { X, ZoomIn } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
-import { useGallery } from '@/lib/hooks';
+import { useGallery, usePageHero } from '@/lib/hooks';
 import { images } from '@/data/images';
 import { useMeta, SITE_NAME } from '@/lib/seo';
 
 export default function Gallery() {
   const { items, categories } = useGallery();
+  const hero = usePageHero('gallery');
   const [active, setActive] = useState('All');
   const [lightbox, setLightbox] = useState<string | null>(null);
   useMeta({
@@ -23,10 +24,11 @@ export default function Gallery() {
   return (
     <>
       <PageHero
-        eyebrow="Gallery"
-        title="Rwanda in pictures"
-        subtitle="A glimpse of the landscapes, wildlife, and culture that await you."
-        image={images.canopyBridge}
+        eyebrow={hero.hero_eyebrow ?? ''}
+        title={hero.hero_title ?? ''}
+        subtitle={hero.hero_subtitle ?? ''}
+        image={hero.hero_image_url || images.canopyBridge}
+        loading={hero.loading}
       />
 
       <section className="bg-beige-50 py-20">

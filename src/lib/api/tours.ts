@@ -3,6 +3,7 @@ import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES } from '.
 import type {
   TourRow,
   TourImageRow,
+  TourItineraryRow,
   TourWithImages,
   TourInsert,
 } from '../types';
@@ -16,12 +17,13 @@ import type {
 export async function fetchAllToursAdmin(): Promise<TourWithImages[]> {
   const { data, error } = await supabase
     .from('tours')
-    .select('*, images:tour_images(*)')
+    .select('*, images:tour_images(*), itinerary:tour_itinerary(*)')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data as TourWithImages[]).map((t) => ({
     ...t,
     images: (t.images ?? []).sort((a: TourImageRow, b: TourImageRow) => a.sort_order - b.sort_order),
+    itinerary: (t.itinerary ?? []).sort((a: TourItineraryRow, b: TourItineraryRow) => a.sort_order - b.sort_order),
   }));
 }
 
@@ -78,4 +80,35 @@ export async function uploadTourImage(file: File, tourSlug: string): Promise<str
   if (error) throw error;
   const { data } = supabase.storage.from('tour-images').getPublicUrl(path);
   return data.publicUrl;
+}
+
+// ============ ITINERARY DAYS ============
+
+export async function addTourItineraryDay(
+  tourId: string,
+  dayNumber: number,
+  title: string,
+  description: string,
+  sortOrder: number
+): Promise<TourItineraryRow> {
+  const { data, error } = await supabase
+    .from('tour_itinerary')
+    .insert({ tour_id: tourId, day_number: dayNumber, title, description, sort_order: sortOrder })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as TourItineraryRow;
+}
+
+export async function updateTourItineraryDay(
+  id: string,
+  updates: Partial<Pick<TourItineraryRow, 'day_number' | 'title' | 'description' | 'sort_order'>>
+): Promise<void> {
+  const { error } = await supabase.from('tour_itinerary').update(updates).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteTourItineraryDay(id: string): Promise<void> {
+  const { error } = await supabase.from('tour_itinerary').delete().eq('id', id);
+  if (error) throw error;
 }

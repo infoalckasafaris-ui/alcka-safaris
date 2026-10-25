@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Star, Loader2, Upload, Image as ImageIcon, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Star, Loader2, Upload, Image as ImageIcon, Copy, GripVertical } from 'lucide-react';
 import {
   fetchAllToursAdmin,
   createTour,
@@ -8,6 +8,9 @@ import {
   addTourImage,
   deleteTourImage,
   uploadTourImage,
+  addTourItineraryDay,
+  updateTourItineraryDay,
+  deleteTourItineraryDay,
 } from '@/lib/api/tours';
 import type { TourWithImages, TourRow } from '@/lib/types';
 import { PageHeader, Badge, EmptyState } from '@/components/AdminUI';
@@ -78,6 +81,11 @@ export default function AdminTours() {
         best_for: tour.best_for,
         highlights: tour.highlights,
         includes: tour.includes,
+        excludes: tour.excludes,
+        not_suitable_for: tour.not_suitable_for,
+        languages: tour.languages,
+        pickup_info: tour.pickup_info,
+        cancellation_info: tour.cancellation_info,
         max_travelers: tour.max_travelers,
         featured: false,
         is_active: false,
@@ -167,7 +175,7 @@ export default function AdminTours() {
           tour={editor.editing}
           onClose={() => setEditor({ open: false, editing: null })}
           onSaved={async () => { await load(); setEditor({ open: false, editing: null }); }}
-          onEditNew={(t) => setEditor({ open: true, editing: { ...t, images: [] } })}
+          onEditNew={(t) => setEditor({ open: true, editing: { ...t, images: [], itinerary: [] } })}
         />
       )}
     </div>
@@ -195,6 +203,11 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
     best_for: tour?.best_for ?? '',
     highlights: (tour?.highlights ?? []).join('\n'),
     includes: (tour?.includes ?? []).join('\n'),
+    excludes: (tour?.excludes ?? []).join('\n'),
+    not_suitable_for: (tour?.not_suitable_for ?? []).join('\n'),
+    languages: tour?.languages ?? '',
+    pickup_info: tour?.pickup_info ?? '',
+    cancellation_info: tour?.cancellation_info ?? '',
     max_travelers: tour?.max_travelers ?? 12,
     featured: tour?.featured ?? false,
     is_active: tour?.is_active ?? true,
@@ -203,6 +216,47 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
   });
 
   const [images, setImages] = useState<TourWithImages['images']>(tour?.images ?? []);
+
+  // Itinerary days are edited locally and synced to the DB when "Save
+  // Tour" is clicked (add/update/delete), rather than per-row immediate
+  // writes like images — day text is the kind of thing an admin wants to
+  // draft across several fields before committing, not fire off per
+  // keystroke.
+  type ItineraryDraft = { id: string; isNew: boolean; day_number: number; title: string; description: string };
+  const [itineraryDays, setItineraryDays] = useState<ItineraryDraft[]>(
+    (tour?.itinerary ?? []).map((d) => ({ id: d.id, isNew: false, day_number: d.day_number, title: d.title, description: d.description }))
+  );
+  const [deletedItineraryIds, setDeletedItineraryIds] = useState<string[]>([]);
+
+  const addItineraryDay = () => {
+    setItineraryDays((days) => [
+      ...days,
+      { id: `temp-${crypto.randomUUID()}`, isNew: true, day_number: days.length + 1, title: '', description: '' },
+    ]);
+  };
+
+  const updateItineraryDay = (id: string, field: keyof Omit<ItineraryDraft, 'id' | 'isNew'>, value: string | number) => {
+    setItineraryDays((days) => days.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
+  };
+
+  const removeItineraryDay = (id: string, isNew: boolean) => {
+    setItineraryDays((days) => days.filter((d) => d.id !== id));
+    if (!isNew) setDeletedItineraryIds((ids) => [...ids, id]);
+  };
+
+  const syncItinerary = async (tourId: string) => {
+    for (const id of deletedItineraryIds) {
+      await deleteTourItineraryDay(id);
+    }
+    for (const [index, day] of itineraryDays.entries()) {
+      if (!day.title.trim() || !day.description.trim()) continue;
+      if (day.isNew) {
+        await addTourItineraryDay(tourId, day.day_number, day.title, day.description, index);
+      } else {
+        await updateTourItineraryDay(day.id, { day_number: day.day_number, title: day.title, description: day.description, sort_order: index });
+      }
+    }
+  };
 
   const update = (field: string, value: string | number | boolean) =>
     setForm((f) => ({ ...f, [field]: value }));
@@ -265,6 +319,11 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
         best_for: form.best_for,
         highlights: form.highlights.split('\n').map((s) => s.trim()).filter(Boolean),
         includes: form.includes.split('\n').map((s) => s.trim()).filter(Boolean),
+        excludes: form.excludes.split('\n').map((s) => s.trim()).filter(Boolean),
+        not_suitable_for: form.not_suitable_for.split('\n').map((s) => s.trim()).filter(Boolean),
+        languages: form.languages.trim() || null,
+        pickup_info: form.pickup_info.trim() || null,
+        cancellation_info: form.cancellation_info.trim() || null,
         max_travelers: Number(form.max_travelers),
         featured: form.featured,
         is_active: form.is_active,
@@ -274,6 +333,7 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
 
       if (isEdit && tour) {
         await updateTour(tour.id, payload);
+        await syncItinerary(tour.id);
         toast.success('Tour updated.');
       } else {
         const created = await createTour(payload);
@@ -351,6 +411,26 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
             <textarea className="input-lux min-h-[80px] resize-y" value={form.includes} onChange={(e) => update('includes', e.target.value)} placeholder="Luxury accommodation&#10;Professional guide" />
           </Field>
 
+          <Field label="Not Included (one per line)">
+            <textarea className="input-lux min-h-[80px] resize-y" value={form.excludes} onChange={(e) => update('excludes', e.target.value)} placeholder="Flights&#10;Drinks&#10;Visa fees" />
+          </Field>
+
+          <Field label="Not Suitable For (one per line)">
+            <textarea className="input-lux min-h-[70px] resize-y" value={form.not_suitable_for} onChange={(e) => update('not_suitable_for', e.target.value)} placeholder="Children under 15 years&#10;Pregnant women" />
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Languages (optional)">
+              <input className="input-lux" value={form.languages} onChange={(e) => update('languages', e.target.value)} placeholder="English, French" />
+            </Field>
+            <Field label="Pickup Info (optional)">
+              <input className="input-lux" value={form.pickup_info} onChange={(e) => update('pickup_info', e.target.value)} placeholder="Hotel pickup in Kigali included" />
+            </Field>
+          </div>
+          <Field label="Cancellation Info (optional)">
+            <input className="input-lux" value={form.cancellation_info} onChange={(e) => update('cancellation_info', e.target.value)} placeholder="Free cancellation up to 7 days before" />
+          </Field>
+
           <div className="flex gap-6">
             <label className="flex items-center gap-2 text-sm text-charcoal-700">
               <input type="checkbox" checked={form.featured} onChange={(e) => update('featured', e.target.checked)} className="h-4 w-4 accent-gold-500" />
@@ -388,8 +468,69 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
 
           {!isEdit && (
             <p className="rounded-xl bg-gold-50 px-4 py-3 text-xs text-gold-700 ring-1 ring-gold-200">
-              Save the tour first, then you'll be able to upload images.
+              Save the tour first, then you'll be able to upload images and add an itinerary.
             </p>
+          )}
+
+          {/* Itinerary (only when editing an existing tour) */}
+          {isEdit && (
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wide text-charcoal-500">Itinerary</p>
+                <button
+                  type="button"
+                  onClick={addItineraryDay}
+                  className="flex items-center gap-1 rounded-full bg-beige-100 px-3 py-1.5 text-xs font-semibold text-charcoal-600 hover:bg-beige-200"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Day
+                </button>
+              </div>
+              {itineraryDays.length === 0 ? (
+                <p className="text-xs text-charcoal-400">No itinerary yet — click "Add Day" to add one.</p>
+              ) : (
+                <div className="space-y-3">
+                  {itineraryDays.map((day) => (
+                    <div key={day.id} className="rounded-xl bg-beige-50 p-4 ring-1 ring-beige-200">
+                      <div className="flex items-start gap-3">
+                        <GripVertical className="mt-2.5 h-4 w-4 shrink-0 text-charcoal-300" />
+                        <div className="flex-1 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-charcoal-500">Day</span>
+                            <input
+                              type="number"
+                              min={1}
+                              className="input-lux w-20 text-sm"
+                              value={day.day_number}
+                              onChange={(e) => updateItineraryDay(day.id, 'day_number', Number(e.target.value))}
+                            />
+                            <input
+                              className="input-lux flex-1 text-sm"
+                              placeholder="Day title"
+                              value={day.title}
+                              onChange={(e) => updateItineraryDay(day.id, 'title', e.target.value)}
+                            />
+                          </div>
+                          <textarea
+                            className="input-lux min-h-[70px] resize-y text-sm"
+                            placeholder="Day description"
+                            value={day.description}
+                            onChange={(e) => updateItineraryDay(day.id, 'description', e.target.value)}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItineraryDay(day.id, day.isNew)}
+                          className="shrink-0 rounded-lg p-1.5 text-red-500 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-charcoal-400">Changes here are saved when you click "Save Tour" below.</p>
+            </div>
           )}
 
           <div className="border-t border-beige-200 pt-4">

@@ -22,7 +22,7 @@ export const testimonials = [
     country: 'Australia',
     rating: 5,
     quote:
-      'Beautiful people, incredible landscapes, unforgettable memories. Alcka Safaris turned our dream Rwanda trip into a flawless reality.',
+      'Beautiful people, incredible landscapes, unforgettable memories. Alcka Safaris & Tours turned our dream Rwanda trip into a flawless reality.',
     avatar: images.travelersBeach,
   },
   {

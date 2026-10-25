@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  Loader2, Save, Upload, Plus, Pencil, Trash2, ChevronUp, ChevronDown, X, Image as ImageIcon,
+  Loader2, Save, Upload, Plus, Pencil, Trash2, ChevronUp, ChevronDown, X, Image as ImageIcon, Video as VideoIcon,
 } from 'lucide-react';
 import {
   fetchHomeContent,
   updateHomeContent,
   uploadHomeImage,
+  uploadHomeVideo,
   fetchAllHomeStatsAdmin,
   createHomeStat,
   updateHomeStat,
@@ -205,6 +206,72 @@ function ImageField({
   );
 }
 
+function VideoField({
+  label, url, onUrlChange, folder, toast, hint,
+}: {
+  label: string;
+  url: string;
+  onUrlChange: (v: string) => void;
+  folder: string;
+  toast: ReturnType<typeof useToast>;
+  hint?: string;
+}) {
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const uploaded = await uploadHomeVideo(file, folder);
+      onUrlChange(uploaded);
+      toast.success('Video uploaded.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="rounded-2xl bg-white p-5 ring-1 ring-beige-200">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-charcoal-500">{label}</p>
+      {url ? (
+        <div className="relative">
+          <video src={url} controls muted className="h-40 w-full rounded-lg bg-black object-contain" />
+          <button
+            type="button"
+            onClick={() => onUrlChange('')}
+            aria-label="Remove video"
+            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex h-24 items-center justify-center rounded-lg bg-beige-100 text-charcoal-300">
+          <VideoIcon className="h-6 w-6" />
+        </div>
+      )}
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-full bg-forest-700 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800">
+          {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+          {url ? 'Replace Video' : 'Upload Video'}
+          <input type="file" accept="video/mp4,video/webm" className="hidden" onChange={handleUpload} disabled={uploading} />
+        </label>
+        <input
+          className="input-lux flex-1 text-sm"
+          placeholder="Or paste a hosted video URL (.mp4/.webm)"
+          value={url}
+          onChange={(e) => onUrlChange(e.target.value)}
+        />
+      </div>
+      {hint && <p className="mt-2 text-xs text-charcoal-400">{hint}</p>}
+    </div>
+  );
+}
+
 // ============ HERO ============
 
 function HeroTab({ form, update, setForm, toast }: FormProps & { setForm: React.Dispatch<React.SetStateAction<Partial<HomeContentRow>>>; toast: ReturnType<typeof useToast> }) {
@@ -247,18 +314,14 @@ function HeroTab({ form, update, setForm, toast }: FormProps & { setForm: React.
         folder="hero"
         toast={toast}
       />
-      <Field
-        label="Hero Video URL (optional)"
-        hint="A direct link to a hosted .mp4 video. When set, this plays (muted, looped) in place of the Hero Image above. Leave blank to keep using the image. The Hero Image is still used as the video's poster frame and as the fallback for visitors with reduced-motion enabled."
-      >
-        <input
-          className="input-lux"
-          type="url"
-          value={form.hero_video_url ?? ''}
-          onChange={(e) => update('hero_video_url', e.target.value)}
-          placeholder="https://example.com/hero-video.mp4"
-        />
-      </Field>
+      <VideoField
+        label="Hero Video (optional)"
+        url={form.hero_video_url ?? ''}
+        onUrlChange={(v) => update('hero_video_url', v)}
+        folder="hero"
+        toast={toast}
+        hint="Upload a file or paste a hosted URL. When set, this plays (muted, looped) in place of the Hero Image above. Leave blank to keep using the image. The Hero Image above is still used as the video's poster frame and as the fallback for visitors with reduced-motion enabled. Keep the file small and compressed (50MB max) for fast page loads."
+      />
     </div>
   );
 }
@@ -268,6 +331,7 @@ function HeroTab({ form, update, setForm, toast }: FormProps & { setForm: React.
 function MissionTab({ form, update, setForm, toast }: FormProps & { setForm: React.Dispatch<React.SetStateAction<Partial<HomeContentRow>>>; toast: ReturnType<typeof useToast> }) {
   return (
     <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-beige-200">
+      <p className="text-xs text-charcoal-400">This content is not currently displayed on the live site — the Home page now shows the Mission &amp; Vision section from Admin → About Page instead, to avoid showing two mission statements back to back. These fields are kept here in case you want to bring back a narrative mission section with photos later.</p>
       <Field label="Eyebrow Text">
         <input className="input-lux" value={form.mission_eyebrow ?? ''} onChange={(e) => update('mission_eyebrow', e.target.value)} />
       </Field>
@@ -356,7 +420,7 @@ function DestinationsTab({ form, update }: FormProps) {
 function TestimonialsTab({ form, update, setForm, toast }: FormProps & { setForm: React.Dispatch<React.SetStateAction<Partial<HomeContentRow>>>; toast: ReturnType<typeof useToast> }) {
   return (
     <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-beige-200">
-      <p className="text-xs text-charcoal-400">This section's heading and background image only — the reviews shown are managed in Admin → Testimonials, and this section is hidden automatically if none are approved.</p>
+      <p className="text-xs text-charcoal-400">This section now renders on the About page, not Home. This tab controls its heading and background image only — the reviews shown are managed in Admin → Testimonials, and the section is hidden automatically if none are approved.</p>
       <Field label="Eyebrow Text">
         <input className="input-lux" value={form.testimonials_eyebrow ?? ''} onChange={(e) => update('testimonials_eyebrow', e.target.value)} />
       </Field>

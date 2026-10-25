@@ -1,0 +1,21 @@
+# Alcka Safaris & Tours
+
+> Alcka Safaris & Tours is a Kigali-based tour operator crafting personalized safari and travel experiences across Rwanda, the Land of a Thousand Hills.
+
+Alcka Safaris & Tours arranges gorilla trekking, wildlife safaris, cultural tours, and nature excursions throughout Rwanda, including Volcanoes National Park, Akagera National Park, Nyungwe Forest, Lake Kivu, and Kigali city. Bookings are quote-based — no fixed prices are published; customers request a personalized quote via the booking form, WhatsApp, or email.
+
+## Pages
+
+- [Tours](https://www.alckasafaris.com/tours): Current list of guided tours and safari packages.
+- [Destinations](https://www.alckasafaris.com/destinations): Regions and national parks covered, including Volcanoes National Park, Akagera, Nyungwe, and Lake Kivu.
+- [About](https://www.alckasafaris.com/about): Company background, mission, and team.
+- [Why Choose Us](https://www.alckasafaris.com/why-choose-us): What differentiates Alcka Safaris & Tours.
+- [Booking](https://www.alckasafaris.com/booking): Trip inquiry and quote request form.
+- [Blog](https://www.alckasafaris.com/blog): Travel articles and Rwanda travel guides.
+- [FAQ](https://www.alckasafaris.com/faq): Common questions about visas, safety, permits, and trip planning.
+- [Contact](https://www.alckasafaris.com/contact): Contact form and business details.
+
+## Optional
+
+- [Gallery](https://www.alckasafaris.com/gallery): Photos from tours and destinations.
+- [Connect](https://www.alckasafaris.com/connect): Quick links to book, WhatsApp, or email.
