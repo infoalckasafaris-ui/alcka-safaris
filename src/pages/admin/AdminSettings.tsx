@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Upload, Check, Save, Star } from 'lucide-react';
-import { fetchSettings, updateSettings, uploadLogo } from '@/lib/api/admin';
+import { Loader2, Check, Save, Star } from 'lucide-react';
+import { fetchSettings, updateSettings } from '@/lib/api/admin';
+import BrandLogo from '@/components/BrandLogo';
 import type { SettingsRow } from '@/lib/types';
 import { PageHeader } from '@/components/AdminUI';
 import { useToast } from '@/lib/toast';
@@ -22,7 +23,6 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState<Partial<SettingsRow>>({});
   const toast = useToast();
@@ -45,22 +45,6 @@ export default function AdminSettings() {
 
   const update = (field: keyof SettingsRow, value: string) =>
     setForm((f) => ({ ...f, [field]: value }));
-
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const url = await uploadLogo(file);
-      update('logo_url', url);
-      toast.success('Logo uploaded.');
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Upload failed.');
-    } finally {
-      setUploading(false);
-      e.target.value = '';
-    }
-  };
 
   const handleSave = async () => {
     if (!googleReviewsValid || !tripadvisorValid) {
@@ -97,17 +81,17 @@ export default function AdminSettings() {
       {/* Logo */}
       <div className="mb-6 rounded-2xl bg-white p-6 ring-1 ring-beige-200">
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Company Logo</p>
-        <div className="flex items-center gap-4">
-          {form.logo_url ? (
-            <img src={form.logo_url} alt="Logo" className="h-16 w-16 rounded-xl object-contain ring-1 ring-beige-200" />
-          ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-beige-100 text-charcoal-300 text-xs">No logo</div>
-          )}
-          <label className="flex cursor-pointer items-center gap-2 rounded-full bg-forest-700 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800">
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload Logo
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleLogoUpload} disabled={uploading} />
-          </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex h-28 items-center justify-center rounded-xl bg-forest-950 p-4">
+            <BrandLogo variant="white" className="h-20" />
+          </div>
+          <div className="flex h-28 items-center justify-center rounded-xl bg-white p-4 ring-1 ring-beige-200">
+            <BrandLogo variant="black" className="h-20" />
+          </div>
         </div>
+        <p className="mt-3 text-xs text-charcoal-400">
+          The white version is used on dark areas (header, footer, admin), the black version on light backgrounds and in search results. The logo is built into the website, so changing it needs a developer update.
+        </p>
       </div>
 
       <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-beige-200">

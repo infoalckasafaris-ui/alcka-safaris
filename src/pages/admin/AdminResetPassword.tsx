@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate } from 'react-router-dom';
-import { Compass, Loader2, ArrowLeft, Check } from 'lucide-react';
+import { Loader2, ArrowLeft, Check } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useMeta, SITE_NAME } from '@/lib/seo';
-import { useSettings } from '@/lib/hooks';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function AdminResetPassword() {
   useMeta({ title: 'Set New Password', description: `${SITE_NAME} admin password reset.`, path: '/admin/reset-password', noindex: true });
-  const settings = useSettings();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
@@ -38,13 +37,7 @@ export default function AdminResetPassword() {
     <div className="flex min-h-screen items-center justify-center bg-forest-950 px-5">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          {settings?.logo_url ? (
-            <img src={settings.logo_url} alt={SITE_NAME} className="mx-auto h-14 w-14 rounded-full object-cover" />
-          ) : (
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gold-500 text-forest-950">
-              <Compass className="h-7 w-7" />
-            </span>
-          )}
+          <BrandLogo className="mx-auto h-24" />
           <h1 className="mt-5 font-display text-2xl font-bold text-white">Set New Password</h1>
           <p className="mt-1 text-sm text-white/60">{user ? 'Enter your new password below' : 'Choose a new password for your account'}</p>
         </div>

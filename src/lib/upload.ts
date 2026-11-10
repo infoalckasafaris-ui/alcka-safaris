@@ -12,7 +12,6 @@ export const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm'] as const;
 export type AllowedVideoType = (typeof ALLOWED_VIDEO_TYPES)[number];
 
 export const MAX_CONTENT_IMAGE_BYTES = 8 * 1024 * 1024; // 8MB — tour/gallery/blog photography
-export const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2MB — company logo
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50MB — hero background video; keep it compressed
 
 const EXTENSION_BY_MIME: Record<AllowedImageType, string> = {

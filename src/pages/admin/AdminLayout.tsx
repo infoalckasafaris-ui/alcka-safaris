@@ -20,14 +20,13 @@ import {
   LogOut,
   Menu,
   X,
-  Compass,
   ExternalLink,
   ImagePlus,
   Briefcase,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useMeta, SITE_NAME } from '@/lib/seo';
-import { useSettings } from '@/lib/hooks';
+import BrandLogo from '@/components/BrandLogo';
 
 const navItems = [
   { label: 'Dashboard', path: '/admin', icon: LayoutDashboard, end: true },
@@ -54,7 +53,6 @@ const navItems = [
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { admin, signOut } = useAuth();
   const navigate = useNavigate();
-  const settings = useSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   useMeta({ title: 'Admin', description: `${SITE_NAME} admin dashboard.`, path: window.location.pathname, noindex: true });
 
@@ -67,13 +65,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-beige-50">
       {/* Mobile header */}
       <div className="sticky top-0 z-40 flex items-center justify-between bg-forest-950 px-5 py-3 lg:hidden">
-        <Link to="/admin" className="flex items-center gap-2 text-white">
-          {settings?.logo_url ? (
-            <img src={settings.logo_url} alt={SITE_NAME} className="h-6 w-6 shrink-0 rounded-full object-cover" />
-          ) : (
-            <Compass className="h-5 w-5 text-gold-400" />
-          )}
-          <span className="font-display font-bold">Alcka Admin</span>
+        <Link to="/admin" className="flex items-center gap-3" aria-label={`${SITE_NAME} admin dashboard`}>
+          <BrandLogo className="h-9" />
+          <span className="text-[0.65rem] font-semibold uppercase tracking-wide2 text-gold-300">Admin</span>
         </Link>
         <button onClick={() => setSidebarOpen(true)} className="text-white" aria-label="Open menu">
           <Menu className="h-6 w-6" />
@@ -88,15 +82,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-5 py-5">
-            <Link to="/admin" className="flex items-center gap-2.5">
-              {settings?.logo_url ? (
-                <img src={settings.logo_url} alt={SITE_NAME} className="h-9 w-9 shrink-0 rounded-full object-cover" />
-              ) : (
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-500 text-forest-950">
-                  <Compass className="h-5 w-5" />
-                </span>
-              )}
-              <span className="font-display text-lg font-bold">Alcka</span>
+            <Link to="/admin" className="flex items-end gap-3" aria-label={`${SITE_NAME} admin dashboard`}>
+              <BrandLogo className="h-14" />
+              <span className="pb-1 text-[0.65rem] font-semibold uppercase tracking-wide2 text-gold-300">Admin</span>
             </Link>
             <button onClick={() => setSidebarOpen(false)} className="text-white/60 lg:hidden" aria-label="Close menu">
               <X className="h-5 w-5" />

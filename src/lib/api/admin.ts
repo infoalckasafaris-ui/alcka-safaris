@@ -1,5 +1,5 @@
 import { supabase } from '../supabase';
-import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES, MAX_LOGO_BYTES } from '../upload';
+import { assertValidImageFile, buildImagePath, MAX_CONTENT_IMAGE_BYTES } from '../upload';
 import type { MessageRow, MessageInsert, BlogPostRow, BlogPostImageRow, SettingsRow } from '../types';
 
 // ============ MESSAGES ============
@@ -122,13 +122,4 @@ export async function fetchSettings(): Promise<SettingsRow | null> {
 export async function updateSettings(updates: Partial<SettingsRow>): Promise<void> {
   const { error } = await supabase.from('settings').update(updates).neq('id', '00000000-0000-0000-0000-000000000000');
   if (error) throw error;
-}
-
-export async function uploadLogo(file: File): Promise<string> {
-  assertValidImageFile(file, MAX_LOGO_BYTES);
-  const path = buildImagePath(file, 'logo');
-  const { error } = await supabase.storage.from('company-logo').upload(path, file, { upsert: true, contentType: file.type });
-  if (error) throw error;
-  const { data } = supabase.storage.from('company-logo').getPublicUrl(path);
-  return data.publicUrl;
 }

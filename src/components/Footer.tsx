@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, Linkedin, Send, Check, Loader2 } from 'lucide-react';
+import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, Linkedin, Send, Check, Loader2 } from 'lucide-react';
 import { useSettings } from '@/lib/hooks';
 import { subscribeNewsletter } from '@/lib/api/newsletter';
 import { SITE_NAME } from '@/lib/seo';
 import QRCodeImage from '@/components/QRCodeImage';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function Footer() {
   const settings = useSettings();
@@ -38,18 +39,8 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-4">
           <div className="lg:col-span-1">
-            <Link to="/" className="flex items-center gap-3">
-              {settings?.logo_url ? (
-                <img src={settings.logo_url} alt={SITE_NAME} className="h-11 w-11 shrink-0 rounded-full object-cover" />
-              ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-500 text-forest-950">
-                  <Compass className="h-5 w-5" strokeWidth={2.4} />
-                </span>
-              )}
-              <span className="flex flex-col leading-none">
-                <span className="font-display text-lg font-bold text-white">Alcka</span>
-                <span className="text-[0.6rem] uppercase tracking-wide2 text-gold-300">Safaris & Tours</span>
-              </span>
+            <Link to="/" className="inline-flex" aria-label={`${SITE_NAME} home`}>
+              <BrandLogo className="h-20 lg:h-24" />
             </Link>
             <p className="mt-5 text-sm leading-relaxed text-white/60">
               {settings?.footer_description ?? "Discover the Land of a Thousand Hills. We craft luxury journeys through Rwanda's breathtaking landscapes, wildlife, and culture with a commitment to sustainable tourism."}

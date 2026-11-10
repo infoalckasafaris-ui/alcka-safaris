@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Compass, Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useMeta, SITE_NAME } from '@/lib/seo';
-import { useSettings } from '@/lib/hooks';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function AdminLogin() {
   useMeta({ title: 'Admin Login', description: `${SITE_NAME} admin login.`, path: '/admin/login', noindex: true });
-  const settings = useSettings();
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -32,13 +31,7 @@ export default function AdminLogin() {
     <div className="flex min-h-screen items-center justify-center bg-forest-950 px-5">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          {settings?.logo_url ? (
-            <img src={settings.logo_url} alt={SITE_NAME} className="mx-auto h-14 w-14 rounded-full object-cover" />
-          ) : (
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gold-500 text-forest-950">
-              <Compass className="h-7 w-7" />
-            </span>
-          )}
+          <BrandLogo className="mx-auto h-24" />
           <h1 className="mt-5 font-display text-2xl font-bold text-white">Admin Login</h1>
           <p className="mt-1 text-sm text-white/60">Sign in to manage {SITE_NAME}</p>
         </div>
