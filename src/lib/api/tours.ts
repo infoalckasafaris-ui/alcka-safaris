@@ -84,16 +84,19 @@ export async function uploadTourImage(file: File, tourSlug: string): Promise<str
 
 // ============ ITINERARY DAYS ============
 
+export type ItineraryDayExtras = Partial<Pick<TourItineraryRow, 'subtitle' | 'highlights' | 'overnight'>>;
+
 export async function addTourItineraryDay(
   tourId: string,
   dayNumber: number,
   title: string,
   description: string,
-  sortOrder: number
+  sortOrder: number,
+  extras: ItineraryDayExtras = {}
 ): Promise<TourItineraryRow> {
   const { data, error } = await supabase
     .from('tour_itinerary')
-    .insert({ tour_id: tourId, day_number: dayNumber, title, description, sort_order: sortOrder })
+    .insert({ tour_id: tourId, day_number: dayNumber, title, description, sort_order: sortOrder, ...extras })
     .select()
     .single();
   if (error) throw error;
@@ -102,7 +105,7 @@ export async function addTourItineraryDay(
 
 export async function updateTourItineraryDay(
   id: string,
-  updates: Partial<Pick<TourItineraryRow, 'day_number' | 'title' | 'description' | 'sort_order'>>
+  updates: Partial<Pick<TourItineraryRow, 'day_number' | 'title' | 'description' | 'sort_order' | 'subtitle' | 'highlights' | 'overnight'>>
 ): Promise<void> {
   const { error } = await supabase.from('tour_itinerary').update(updates).eq('id', id);
   if (error) throw error;

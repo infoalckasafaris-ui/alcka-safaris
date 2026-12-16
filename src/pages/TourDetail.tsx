@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { ArrowRight, ArrowLeft, Check, X, Clock, Users, Gauge, Sparkles, MessageCircle, Mail, Expand, Languages, MapPinned, CalendarX } from 'lucide-react';
+import { ArrowLeft, Check, X, Clock, Users, Gauge, Sparkles, MessageCircle, Mail, Expand, Languages, MapPinned, CalendarX, Moon, Backpack, Sun, UsersRound } from 'lucide-react';
 import Reveal from '@/components/Reveal';
 import SectionHeading from '@/components/SectionHeading';
-import { TourCardGrid } from '@/components/TourCard';
+import { TourCardGrid, TourPriceTag } from '@/components/TourCard';
+import ShareButtons from '@/components/ShareButtons';
+import { formatUsd } from '@/lib/price';
 import ImageLightbox from '@/components/ImageLightbox';
 import { useTour, useTours, useSettings } from '@/lib/hooks';
 import { useMeta, useJsonLd, SITE_NAME } from '@/lib/seo';
@@ -33,6 +35,29 @@ export default function TourDetail() {
           image: tour.image,
           touristType: tour.bestFor || undefined,
           provider: { '@type': 'TravelAgency', name: SITE_NAME },
+          ...(tour.price
+            ? {
+                offers: {
+                  '@type': 'Offer',
+                  price: tour.price.current,
+                  priceCurrency: 'USD',
+                  url: `${window.location.origin}/tours/${tour.slug}`,
+                  availability: 'https://schema.org/InStock',
+                },
+              }
+            : {}),
+          ...(tour.itinerary.length > 0
+            ? {
+                itinerary: {
+                  '@type': 'ItemList',
+                  itemListElement: tour.itinerary.map((d, i) => ({
+                    '@type': 'ListItem',
+                    position: i + 1,
+                    name: `${d.day}: ${d.title}`,
+                  })),
+                },
+              }
+            : {}),
         }
       : null
   );
@@ -64,10 +89,13 @@ export default function TourDetail() {
   if (!tour) return <Navigate to="/tours" replace />;
 
   const others = tours.filter((t) => t.slug !== tour.slug).slice(0, 3);
+  const priceText = tour.price ? ` (${formatUsd(tour.price.current)})` : '';
   const whatsappHref = buildWhatsAppLink(
     settings?.whatsapp,
-    `Hello Alcka Safaris & Tours, I would like to book the ${tour.title}. Please share the available dates and itinerary.`
+    `Hello Alcka Safaris & Tours, I would like to book the ${tour.title}${priceText}. Please share the available dates.`
   );
+  const shareUrl = `${window.location.origin}/tours/${tour.slug}`;
+  const shareText = `${tour.title} — ${tour.duration}${tour.price ? `, ${formatUsd(tour.price.current)}` : ''} with ${SITE_NAME}`;
   const emailHref = settings?.email
     ? `mailto:${settings.email}?subject=${encodeURIComponent(`Booking Request — ${tour.title}`)}`
     : null;
@@ -101,11 +129,19 @@ export default function TourDetail() {
           <div className="flex flex-wrap gap-3">
             <span className="rounded-full bg-gold-500 px-4 py-1.5 text-sm font-semibold text-forest-950">{tour.duration}</span>
             <span className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">{tour.difficulty}</span>
+            {tour.price?.onSale && (
+              <span className="rounded-full bg-gold-600 px-4 py-1.5 text-sm font-bold text-white">Sale!</span>
+            )}
           </div>
           <h1 className="mt-4 max-w-3xl font-display text-4xl font-bold leading-tight text-white md:text-5xl text-balance">
             {tour.title}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-white/85">{tour.tagline}</p>
+          {tour.price && (
+            <div className="mt-5">
+              <TourPriceTag price={tour.price} size="lg" light />
+            </div>
+          )}
         </div>
       </section>
 
@@ -133,8 +169,25 @@ export default function TourDetail() {
             {/* Booking card */}
             <Reveal delay={150}>
               <div className="sticky top-24 rounded-3xl bg-white p-7 shadow-xl ring-1 ring-black/5">
-                <p className="font-display text-2xl font-bold text-charcoal-900">Plan Your Trip</p>
-                <p className="mt-1 text-sm text-charcoal-500">Contact us for a personalized quote.</p>
+                {tour.price ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-charcoal-500">Price</p>
+                      {tour.price.onSale && (
+                        <span className="rounded-full bg-gold-600 px-2.5 py-0.5 text-xs font-bold text-white">Sale!</span>
+                      )}
+                    </div>
+                    <div className="mt-1">
+                      <TourPriceTag price={tour.price} size="lg" />
+                    </div>
+                    <p className="mt-1 text-xs text-charcoal-400">Per person. May vary with group size and season.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display text-2xl font-bold text-charcoal-900">Plan Your Trip</p>
+                    <p className="mt-1 text-sm text-charcoal-500">Price on request. Contact us for a personalized quote.</p>
+                  </>
+                )}
 
                 <div className="mt-6 space-y-3 border-t border-beige-200 pt-6">
                   <div className="flex items-center gap-3 text-sm text-charcoal-600">
@@ -146,6 +199,11 @@ export default function TourDetail() {
                   <div className="flex items-center gap-3 text-sm text-charcoal-600">
                     <Users className="h-4 w-4 text-gold-500" /> {tour.bestFor}
                   </div>
+                  {tour.maxTravelers ? (
+                    <div className="flex items-center gap-3 text-sm text-charcoal-600">
+                      <UsersRound className="h-4 w-4 text-gold-500" /> Up to {tour.maxTravelers} travelers
+                    </div>
+                  ) : null}
                   {tour.languages && (
                     <div className="flex items-center gap-3 text-sm text-charcoal-600">
                       <Languages className="h-4 w-4 text-gold-500" /> {tour.languages}
@@ -164,6 +222,12 @@ export default function TourDetail() {
                 </div>
 
                 <div className="mt-7 space-y-3">
+                  <Link
+                    to={`/booking?tour=${tour.slug}`}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-forest-700 py-3.5 text-base font-bold uppercase tracking-wide text-white transition-colors duration-300 hover:bg-forest-800"
+                  >
+                    Book Now
+                  </Link>
                   {whatsappHref && (
                     <a
                       href={whatsappHref}
@@ -183,13 +247,9 @@ export default function TourDetail() {
                     </a>
                   )}
                 </div>
-                <Link
-                  to={`/booking?tour=${tour.slug}`}
-                  className="mt-4 flex w-full items-center justify-center gap-1.5 text-sm font-semibold text-charcoal-500 transition-colors hover:text-forest-700"
-                >
-                  Or submit a detailed booking request
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                <div className="mt-6 border-t border-beige-200 pt-5">
+                  <ShareButtons url={shareUrl} title={tour.title} text={shareText} />
+                </div>
               </div>
             </Reveal>
           </div>
@@ -224,11 +284,32 @@ export default function TourDetail() {
               {tour.itinerary.map((day) => (
                 <Reveal key={day.id}>
                   <div className="rounded-2xl bg-beige-50 p-6 ring-1 ring-beige-200">
-                    <p className="text-xs font-bold uppercase tracking-wide text-gold-600">{day.day}</p>
-                    <h3 className="mt-1.5 font-display text-lg font-bold text-charcoal-900">{day.title}</h3>
+                    <h3 className="font-display text-lg font-bold uppercase text-charcoal-900">
+                      <span className="text-gold-600">{day.day}:</span> {day.title}
+                    </h3>
+                    {day.subtitle && <p className="mt-1.5 font-semibold text-forest-700">{day.subtitle}</p>}
                     <div className="mt-3 space-y-3 text-sm leading-relaxed text-charcoal-600">
-                      {day.detail.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
+                      {day.detail.split(/\n{2,}/).filter((p) => p.trim()).map((para, i) => <p key={i} className="whitespace-pre-line">{para}</p>)}
                     </div>
+                    {day.highlights.length > 0 && (
+                      <div className="mt-4">
+                        <p className="text-sm font-bold text-charcoal-900">Highlights:</p>
+                        <ul className="mt-2 space-y-1.5">
+                          {day.highlights.map((h) => (
+                            <li key={h} className="flex items-start gap-2 text-sm text-charcoal-600">
+                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-forest-600" />
+                              {h}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {day.overnight && (
+                      <p className="mt-4 flex items-start gap-2 border-t border-beige-200 pt-3 text-sm text-charcoal-700">
+                        <Moon className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" />
+                        <span><span className="font-bold">Overnight:</span> {day.overnight}</span>
+                      </p>
+                    )}
                   </div>
                 </Reveal>
               ))}
@@ -254,6 +335,39 @@ export default function TourDetail() {
                 </Reveal>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* What to pack / Best time */}
+      {(tour.whatToPack.length > 0 || tour.bestTime) && (
+        <section className="bg-beige-50 py-20">
+          <div className="mx-auto grid max-w-4xl gap-10 px-5 md:grid-cols-2 lg:px-8">
+            {tour.whatToPack.length > 0 && (
+              <Reveal>
+                <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-charcoal-900">
+                  <Backpack className="h-6 w-6 text-gold-500" /> What to pack
+                </h2>
+                <ul className="mt-5 space-y-2.5">
+                  {tour.whatToPack.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-charcoal-700">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-forest-600" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            )}
+            {tour.bestTime && (
+              <Reveal>
+                <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-charcoal-900">
+                  <Sun className="h-6 w-6 text-gold-500" /> Best time to visit
+                </h2>
+                <div className="mt-5 space-y-3 text-sm leading-relaxed text-charcoal-700">
+                  {tour.bestTime.split(/\n{2,}/).filter((p) => p.trim()).map((para, i) => <p key={i}>{para}</p>)}
+                </div>
+              </Reveal>
+            )}
           </div>
         </section>
       )}
@@ -307,6 +421,39 @@ export default function TourDetail() {
           </div>
         </section>
       )}
+
+      {/* Book this adventure */}
+      <section className="bg-forest-950 py-16">
+        <div className="mx-auto max-w-3xl px-5 text-center lg:px-8">
+          <h2 className="font-display text-3xl font-bold text-white text-balance">Book this adventure</h2>
+          {tour.price && (
+            <div className="mt-3 flex justify-center">
+              <TourPriceTag price={tour.price} size="lg" light />
+            </div>
+          )}
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link
+              to={`/booking?tour=${tour.slug}`}
+              className="rounded-full bg-gold-500 px-7 py-3.5 text-sm font-bold uppercase tracking-wide text-forest-950 transition-colors hover:bg-gold-400"
+            >
+              Book Now
+            </Link>
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-full border border-white/30 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                <MessageCircle className="h-4 w-4" /> Ask on WhatsApp
+              </a>
+            )}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <ShareButtons url={shareUrl} title={tour.title} text={shareText} light />
+          </div>
+        </div>
+      </section>
 
       {/* Other tours */}
       <section className="bg-beige-50 py-20">

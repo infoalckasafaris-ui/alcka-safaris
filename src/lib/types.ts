@@ -9,6 +9,8 @@ export type TourRow = {
   duration_label: string;
   duration_days: number;
   price_from: number;
+  sale_price: number | null;
+  show_price: boolean;
   difficulty: string;
   best_for: string | null;
   highlights: string[];
@@ -18,6 +20,8 @@ export type TourRow = {
   languages: string | null;
   pickup_info: string | null;
   cancellation_info: string | null;
+  what_to_pack: string[];
+  best_time: string | null;
   max_travelers: number;
   featured: boolean;
   is_active: boolean;
@@ -43,6 +47,9 @@ export type TourItineraryRow = {
   day_number: number;
   title: string;
   description: string;
+  subtitle: string | null;
+  highlights: string[] | null;
+  overnight: string | null;
   sort_order: number;
   created_at: string;
   updated_at: string;

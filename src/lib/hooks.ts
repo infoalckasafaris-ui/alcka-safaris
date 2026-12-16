@@ -22,6 +22,7 @@ import type {
 } from '@/lib/types';
 import type { PageHeroSlug } from '@/lib/api/pageHeroes';
 import { tours as staticTours } from '@/data/tours';
+import { resolveTourPrice, type TourPrice } from '@/lib/price';
 import { galleryItems, galleryCategories } from '@/data/gallery';
 import { testimonials as staticTestimonials } from '@/data/site';
 import { faqs as staticFaqs } from '@/data/faq';
@@ -30,7 +31,15 @@ import { fetchActiveDestinations, fetchDestinationBySlug, type DestinationDetail
 import type { DestinationWithImages } from '@/lib/types';
 
 // Map a DB tour row to the shape the existing TourCard/detail components expect
-type PublicItineraryDay = { id: string; day: string; title: string; detail: string };
+type PublicItineraryDay = {
+  id: string;
+  day: string;
+  title: string;
+  detail: string;
+  subtitle: string | null;
+  highlights: string[];
+  overnight: string | null;
+};
 
 type PublicTour = {
   id: string;
@@ -52,6 +61,10 @@ type PublicTour = {
   highlights: string[];
   difficulty: 'Easy' | 'Moderate' | 'Challenging';
   bestFor: string;
+  price: TourPrice | null;
+  whatToPack: string[];
+  bestTime: string | null;
+  maxTravelers: number | null;
   featured: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -76,10 +89,22 @@ function mapTour(t: TourWithImages): PublicTour {
     languages: t.languages,
     pickupInfo: t.pickup_info,
     cancellationInfo: t.cancellation_info,
-    itinerary: days.map((d) => ({ id: d.id, day: `Day ${d.day_number}`, title: d.title, detail: d.description })),
+    itinerary: days.map((d) => ({
+      id: d.id,
+      day: `Day ${d.day_number}`,
+      title: d.title,
+      detail: d.description,
+      subtitle: d.subtitle ?? null,
+      highlights: d.highlights ?? [],
+      overnight: d.overnight ?? null,
+    })),
     highlights: t.highlights ?? [],
     difficulty: (t.difficulty as PublicTour['difficulty']) ?? 'Easy',
     bestFor: t.best_for ?? '',
+    price: resolveTourPrice(t.price_from, t.sale_price, t.show_price ?? false),
+    whatToPack: t.what_to_pack ?? [],
+    bestTime: t.best_time ?? null,
+    maxTravelers: t.max_travelers ?? null,
     featured: t.featured,
     seoTitle: t.seo_title,
     seoDescription: t.seo_description,
@@ -103,10 +128,22 @@ function staticTourMap(): PublicTour[] {
     languages: null,
     pickupInfo: null,
     cancellationInfo: null,
-    itinerary: t.itinerary.map((d, i) => ({ id: `${t.slug}-${i}`, day: d.day, title: d.title, detail: d.detail })),
+    itinerary: t.itinerary.map((d, i) => ({
+      id: `${t.slug}-${i}`,
+      day: d.day,
+      title: d.title,
+      detail: d.detail,
+      subtitle: null,
+      highlights: [],
+      overnight: null,
+    })),
     highlights: t.highlights,
     difficulty: t.difficulty,
     bestFor: t.bestFor,
+    price: null,
+    whatToPack: [],
+    bestTime: null,
+    maxTravelers: null,
     featured: false,
     seoTitle: null,
     seoDescription: null,
@@ -974,7 +1011,7 @@ const LEGAL_PAGE_FALLBACKS: Record<string, Omit<LegalPageRow, 'id' | 'updated_at
       <h2>Booking requests</h2>
       <p>Submitting the booking form on this site sends a request for a trip to our team, it is not a confirmed reservation. A booking is only confirmed once our team has contacted you directly and you have agreed on an itinerary, price, and payment terms.</p>
       <h2>Pricing</h2>
-      <p>We do not publish fixed prices on this site. Every trip is quoted individually based on group size, season, and the itinerary you agree on with our team.</p>
+      <p>Prices shown on this site are in US dollars, per person, and are a guide: the final price may change with group size, season, accommodation choice, and permit availability. Tours shown as "Price on request" are quoted individually. Your price is confirmed in writing by our team before any payment is made.</p>
       <h2>Cancellations and changes</h2>
       <p>Cancellation policies, deposit requirements, and rescheduling terms will be confirmed directly with you as part of finalizing your booking, since they can vary by tour and season.</p>
       <h2>Website use</h2>

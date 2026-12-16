@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Star, Loader2, Upload, Image as ImageIcon, Copy, GripVertical } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Star, Loader2, Upload, Image as ImageIcon, Copy, GripVertical, Share2 } from 'lucide-react';
+import SharePostModal from './SharePostModal';
+import { formatUsd, resolveTourPrice } from '@/lib/price';
 import {
   fetchAllToursAdmin,
   createTour,
@@ -29,6 +31,7 @@ export default function AdminTours() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editor, setEditor] = useState<EditorState>({ open: false, editing: null });
+  const [sharing, setSharing] = useState<TourWithImages | null>(null);
   const toast = useToast();
   const confirmDialog = useConfirmDialog();
 
@@ -70,7 +73,7 @@ export default function AdminTours() {
       let n = 2;
       const existing = new Set(tours.map((t) => t.slug));
       while (existing.has(slug)) { slug = `${baseSlug}-${n}`; n += 1; }
-      await createTour({
+      const copy = await createTour({
         slug,
         title: `${tour.title} (Copy)`,
         tagline: tour.tagline,
@@ -87,11 +90,23 @@ export default function AdminTours() {
         pickup_info: tour.pickup_info,
         cancellation_info: tour.cancellation_info,
         max_travelers: tour.max_travelers,
+        price_from: tour.price_from,
+        sale_price: tour.sale_price,
+        show_price: tour.show_price,
+        what_to_pack: tour.what_to_pack,
+        best_time: tour.best_time,
         featured: false,
         is_active: false,
         seo_title: tour.seo_title,
         seo_description: tour.seo_description,
       });
+      for (const [i, d] of tour.itinerary.entries()) {
+        await addTourItineraryDay(copy.id, d.day_number, d.title, d.description, i, {
+          subtitle: d.subtitle,
+          highlights: d.highlights ?? [],
+          overnight: d.overnight,
+        });
+      }
       await load();
       toast.success('Tour duplicated. The copy is inactive until you review and publish it.');
     } catch (e) {
@@ -142,6 +157,7 @@ export default function AdminTours() {
               <div className="p-5">
                 <h3 className="font-display text-lg font-bold text-charcoal-900">{tour.title}</h3>
                 <p className="mt-1 text-xs text-charcoal-500">{tour.duration_label} · {tour.difficulty}</p>
+                <AdminPriceLine tour={tour} />
                 <p className="mt-2 line-clamp-2 text-sm text-charcoal-500">{tour.tagline}</p>
                 <div className="mt-4 flex gap-2">
                   <button
@@ -149,6 +165,13 @@ export default function AdminTours() {
                     className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-forest-700 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-forest-800"
                   >
                     <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button
+                    onClick={() => setSharing(tour)}
+                    className="flex items-center justify-center gap-1 rounded-lg bg-gold-100 px-3 py-2 text-xs font-semibold text-gold-800 transition-colors hover:bg-gold-200"
+                    title="Share / create a social or Google post"
+                  >
+                    <Share2 className="h-3.5 w-3.5" /> Share
                   </button>
                   <button
                     onClick={() => handleDuplicate(tour)}
@@ -178,6 +201,8 @@ export default function AdminTours() {
           onEditNew={(t) => setEditor({ open: true, editing: { ...t, images: [], itinerary: [] } })}
         />
       )}
+
+      {sharing && <SharePostModal tour={sharing} onClose={() => setSharing(null)} />}
     </div>
   );
 }
@@ -209,6 +234,11 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
     pickup_info: tour?.pickup_info ?? '',
     cancellation_info: tour?.cancellation_info ?? '',
     max_travelers: tour?.max_travelers ?? 12,
+    price_from: tour?.price_from ? String(tour.price_from) : '',
+    sale_price: tour?.sale_price ? String(tour.sale_price) : '',
+    show_price: tour?.show_price ?? false,
+    what_to_pack: (tour?.what_to_pack ?? []).join('\n'),
+    best_time: tour?.best_time ?? '',
     featured: tour?.featured ?? false,
     is_active: tour?.is_active ?? true,
     seo_title: tour?.seo_title ?? '',
@@ -222,16 +252,43 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
   // writes like images — day text is the kind of thing an admin wants to
   // draft across several fields before committing, not fire off per
   // keystroke.
-  type ItineraryDraft = { id: string; isNew: boolean; day_number: number; title: string; description: string };
+  type ItineraryDraft = {
+    id: string;
+    isNew: boolean;
+    day_number: number;
+    title: string;
+    subtitle: string;
+    description: string;
+    highlights: string; // one per line
+    overnight: string;
+  };
   const [itineraryDays, setItineraryDays] = useState<ItineraryDraft[]>(
-    (tour?.itinerary ?? []).map((d) => ({ id: d.id, isNew: false, day_number: d.day_number, title: d.title, description: d.description }))
+    (tour?.itinerary ?? []).map((d) => ({
+      id: d.id,
+      isNew: false,
+      day_number: d.day_number,
+      title: d.title,
+      subtitle: d.subtitle ?? '',
+      description: d.description,
+      highlights: (d.highlights ?? []).join('\n'),
+      overnight: d.overnight ?? '',
+    }))
   );
   const [deletedItineraryIds, setDeletedItineraryIds] = useState<string[]>([]);
 
   const addItineraryDay = () => {
     setItineraryDays((days) => [
       ...days,
-      { id: `temp-${crypto.randomUUID()}`, isNew: true, day_number: days.length + 1, title: '', description: '' },
+      {
+        id: `temp-${crypto.randomUUID()}`,
+        isNew: true,
+        day_number: days.length + 1,
+        title: '',
+        subtitle: '',
+        description: '',
+        highlights: '',
+        overnight: '',
+      },
     ]);
   };
 
@@ -250,10 +307,21 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
     }
     for (const [index, day] of itineraryDays.entries()) {
       if (!day.title.trim() || !day.description.trim()) continue;
+      const extras = {
+        subtitle: day.subtitle.trim() || null,
+        highlights: day.highlights.split('\n').map((s) => s.trim()).filter(Boolean),
+        overnight: day.overnight.trim() || null,
+      };
       if (day.isNew) {
-        await addTourItineraryDay(tourId, day.day_number, day.title, day.description, index);
+        await addTourItineraryDay(tourId, day.day_number, day.title, day.description, index, extras);
       } else {
-        await updateTourItineraryDay(day.id, { day_number: day.day_number, title: day.title, description: day.description, sort_order: index });
+        await updateTourItineraryDay(day.id, {
+          day_number: day.day_number,
+          title: day.title,
+          description: day.description,
+          sort_order: index,
+          ...extras,
+        });
       }
     }
   };
@@ -308,6 +376,23 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
         setSaving(false);
         return;
       }
+      const priceFrom = form.price_from.trim() === '' ? 0 : Number(form.price_from);
+      const salePrice = form.sale_price.trim() === '' ? null : Number(form.sale_price);
+      if (Number.isNaN(priceFrom) || priceFrom < 0 || (salePrice != null && (Number.isNaN(salePrice) || salePrice < 0))) {
+        setError('Prices must be positive numbers (no $ sign or commas).');
+        setSaving(false);
+        return;
+      }
+      if (salePrice != null && salePrice >= priceFrom) {
+        setError('Sale price must be lower than the regular price (or leave it empty).');
+        setSaving(false);
+        return;
+      }
+      if (form.show_price && !(priceFrom > 0)) {
+        setError('Enter a price, or untick "Show price on website".');
+        setSaving(false);
+        return;
+      }
       const payload = {
         slug,
         title: form.title,
@@ -325,6 +410,11 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
         pickup_info: form.pickup_info.trim() || null,
         cancellation_info: form.cancellation_info.trim() || null,
         max_travelers: Number(form.max_travelers),
+        price_from: priceFrom,
+        sale_price: salePrice,
+        show_price: form.show_price,
+        what_to_pack: form.what_to_pack.split('\n').map((s) => s.trim()).filter(Boolean),
+        best_time: form.best_time.trim() || null,
         featured: form.featured,
         is_active: form.is_active,
         seo_title: form.seo_title.trim() || null,
@@ -389,6 +479,31 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
             </Field>
           </div>
 
+          <div className="rounded-2xl bg-gold-50 p-4 ring-1 ring-gold-200">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gold-800">Price (USD, per person)</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Regular price ($)">
+                <input className="input-lux" type="number" min={0} step="any" inputMode="decimal" value={form.price_from} onChange={(e) => update('price_from', e.target.value)} placeholder="1745" />
+              </Field>
+              <Field label="Sale price ($, optional)">
+                <input className="input-lux" type="number" min={0} step="any" inputMode="decimal" value={form.sale_price} onChange={(e) => update('sale_price', e.target.value)} placeholder="Leave empty if not on sale" />
+              </Field>
+            </div>
+            <label className="mt-3 flex items-center gap-2 text-sm text-charcoal-700">
+              <input type="checkbox" checked={form.show_price} onChange={(e) => update('show_price', e.target.checked)} className="h-4 w-4 accent-forest-700" />
+              Show price on website
+            </label>
+            <p className="mt-1 text-xs text-charcoal-500">
+              {(() => {
+                const preview = resolveTourPrice(Number(form.price_from) || 0, form.sale_price ? Number(form.sale_price) : null, form.show_price);
+                if (!preview) return 'Visitors will see "Price on request".';
+                return preview.onSale
+                  ? `Visitors will see a Sale! badge: ${formatUsd(preview.original!)} crossed out, now ${formatUsd(preview.current)}.`
+                  : `Visitors will see ${formatUsd(preview.current)}.`;
+              })()}
+            </p>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Difficulty">
               <select className="input-lux" value={form.difficulty} onChange={(e) => update('difficulty', e.target.value)}>
@@ -429,6 +544,14 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
           </div>
           <Field label="Cancellation Info (optional)">
             <input className="input-lux" value={form.cancellation_info} onChange={(e) => update('cancellation_info', e.target.value)} placeholder="Free cancellation up to 7 days before" />
+          </Field>
+
+          <Field label="What to Pack (one per line, optional)">
+            <textarea className="input-lux min-h-[80px] resize-y" value={form.what_to_pack} onChange={(e) => update('what_to_pack', e.target.value)} placeholder="Hiking boots&#10;Rain jacket&#10;Insect repellent" />
+          </Field>
+
+          <Field label="Best Time to Visit (optional)">
+            <textarea className="input-lux min-h-[70px] resize-y" value={form.best_time} onChange={(e) => update('best_time', e.target.value)} placeholder="June to September and December to February are the dry seasons…" />
           </Field>
 
           <div className="flex gap-6">
@@ -505,16 +628,34 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
                             />
                             <input
                               className="input-lux flex-1 text-sm"
-                              placeholder="Day title"
+                              placeholder="Day title, e.g. Kigali to Rubavu – Cyimbiri"
                               value={day.title}
                               onChange={(e) => updateItineraryDay(day.id, 'title', e.target.value)}
                             />
                           </div>
+                          <input
+                            className="input-lux text-sm"
+                            placeholder="Subtitle (optional), e.g. Begin Your Congo Nile Trail Adventure"
+                            value={day.subtitle}
+                            onChange={(e) => updateItineraryDay(day.id, 'subtitle', e.target.value)}
+                          />
                           <textarea
-                            className="input-lux min-h-[70px] resize-y text-sm"
-                            placeholder="Day description"
+                            className="input-lux min-h-[90px] resize-y text-sm"
+                            placeholder="What happens this day (leave an empty line between paragraphs)"
                             value={day.description}
                             onChange={(e) => updateItineraryDay(day.id, 'description', e.target.value)}
+                          />
+                          <textarea
+                            className="input-lux min-h-[60px] resize-y text-sm"
+                            placeholder="Highlights of the day (optional, one per line)"
+                            value={day.highlights}
+                            onChange={(e) => updateItineraryDay(day.id, 'highlights', e.target.value)}
+                          />
+                          <input
+                            className="input-lux text-sm"
+                            placeholder="Overnight (optional), e.g. Lake Kivu Serena Hotel — or End of tour"
+                            value={day.overnight}
+                            onChange={(e) => updateItineraryDay(day.id, 'overnight', e.target.value)}
                           />
                         </div>
                         <button
@@ -529,7 +670,7 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
                   ))}
                 </div>
               )}
-              <p className="mt-2 text-xs text-charcoal-400">Changes here are saved when you click "Save Tour" below.</p>
+              <p className="mt-2 text-xs text-charcoal-400">Each day needs a title and a description. Changes here are saved when you click "Save Tour" below.</p>
             </div>
           )}
 
@@ -567,6 +708,24 @@ function TourEditor({ tour, onClose, onSaved, onEditNew }: { tour: TourWithImage
         </div>
       </div>
     </div>
+  );
+}
+
+function AdminPriceLine({ tour }: { tour: TourWithImages }) {
+  const price = resolveTourPrice(tour.price_from, tour.sale_price, tour.show_price);
+  if (!price) {
+    return (
+      <p className="mt-1 text-xs font-semibold text-charcoal-400">
+        {tour.price_from > 0 ? `${formatUsd(tour.price_from)} · hidden (Price on request)` : 'No price · Price on request'}
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 text-sm font-bold text-forest-700">
+      {price.original != null && <span className="mr-1.5 text-xs font-normal text-charcoal-400 line-through">{formatUsd(price.original)}</span>}
+      {formatUsd(price.current)}
+      {price.onSale && <span className="ml-1.5 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] text-forest-950">Sale</span>}
+    </p>
   );
 }
 
