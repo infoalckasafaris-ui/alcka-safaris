@@ -2,6 +2,7 @@ import { useParams, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin, Calendar, Lightbulb, CloudSun, Star } from 'lucide-react';
 import Reveal from '@/components/Reveal';
 import SectionHeading from '@/components/SectionHeading';
+import ShareButtons from '@/components/ShareButtons';
 import { useDestination, useDestinations } from '@/lib/hooks';
 import { useMeta, useJsonLd, SITE_NAME } from '@/lib/seo';
 
@@ -68,6 +69,8 @@ export default function DestinationDetail() {
   if (!dest) return <Navigate to="/destinations" replace />;
 
   const others = allDestinations.filter((d) => d.slug !== dest.slug).slice(0, 3);
+  const shareUrl = `${window.location.origin}/destinations/${dest.slug}`;
+  const shareText = `Discover ${dest.name}, Rwanda, with ${SITE_NAME}`;
 
   return (
     <>
@@ -86,6 +89,9 @@ export default function DestinationDetail() {
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-white md:text-5xl text-balance">{dest.name}</h1>
           <p className="mt-4 max-w-2xl text-lg text-white/85">{dest.short}</p>
+          <div className="mt-6">
+            <ShareButtons url={shareUrl} title={dest.name} text={shareText} light />
+          </div>
         </div>
       </section>
 
@@ -219,6 +225,30 @@ export default function DestinationDetail() {
           </div>
         </section>
       )}
+
+      {/* Plan a visit + share */}
+      <section className="bg-white py-16">
+        <div className="mx-auto max-w-3xl px-5 text-center lg:px-8">
+          <h2 className="font-display text-2xl font-bold text-charcoal-900 text-balance md:text-3xl">Plan your visit to {dest.name}</h2>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/tours"
+              className="inline-flex items-center gap-2 rounded-full bg-forest-700 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-forest-800"
+            >
+              See Tour Packages <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/booking"
+              className="inline-flex items-center gap-2 rounded-full border border-forest-700 px-7 py-3.5 text-sm font-semibold text-forest-700 transition-colors hover:bg-forest-700 hover:text-white"
+            >
+              Book Now
+            </Link>
+          </div>
+          <div className="mt-8 flex justify-center">
+            <ShareButtons url={shareUrl} title={dest.name} text={shareText} />
+          </div>
+        </div>
+      </section>
 
       {/* Other destinations */}
       {others.length > 0 && (

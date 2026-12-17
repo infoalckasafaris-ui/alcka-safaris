@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Star, Loader2, Upload, Image as ImageIcon, Copy, GripVertical, Share2 } from 'lucide-react';
 import SharePostModal from './SharePostModal';
+import { tourShareSubject } from '@/lib/shareSubjects';
 import { formatUsd, resolveTourPrice } from '@/lib/price';
 import {
   fetchAllToursAdmin,
@@ -202,7 +203,7 @@ export default function AdminTours() {
         />
       )}
 
-      {sharing && <SharePostModal tour={sharing} onClose={() => setSharing(null)} />}
+      {sharing && <SharePostModal subject={tourShareSubject(sharing)} onClose={() => setSharing(null)} />}
     </div>
   );
 }

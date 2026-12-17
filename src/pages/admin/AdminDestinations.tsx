@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Loader2, Upload, Image as ImageIcon, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Loader2, Upload, Image as ImageIcon, MapPin, Share2 } from 'lucide-react';
+import SharePostModal from './SharePostModal';
+import { destinationShareSubject } from '@/lib/shareSubjects';
 import {
   fetchAllDestinationsAdmin,
   createDestination,
@@ -28,6 +30,7 @@ export default function AdminDestinations() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editor, setEditor] = useState<EditorState>({ open: false, editing: null });
+  const [sharing, setSharing] = useState<DestinationWithImages | null>(null);
   const toast = useToast();
   const confirmDialog = useConfirmDialog();
 
@@ -117,6 +120,13 @@ export default function AdminDestinations() {
                     <Pencil className="h-3.5 w-3.5" /> Edit
                   </button>
                   <button
+                    onClick={() => setSharing(dest)}
+                    className="flex items-center justify-center gap-1 rounded-lg bg-gold-100 px-3 py-2 text-xs font-semibold text-gold-800 transition-colors hover:bg-gold-200"
+                    title="Share / create a social or Google post"
+                  >
+                    <Share2 className="h-3.5 w-3.5" /> Share
+                  </button>
+                  <button
                     onClick={() => handleDelete(dest.id, dest.name)}
                     className="flex items-center justify-center rounded-lg bg-red-50 px-3 py-2 text-red-600 transition-colors hover:bg-red-100"
                   >
@@ -138,6 +148,8 @@ export default function AdminDestinations() {
           onEditNew={(d) => setEditor({ open: true, editing: { ...d, images: [] } })}
         />
       )}
+
+      {sharing && <SharePostModal subject={destinationShareSubject(sharing)} onClose={() => setSharing(null)} />}
     </div>
   );
 }

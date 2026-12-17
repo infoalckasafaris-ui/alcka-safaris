@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { X, Copy, Check, Download, ExternalLink, Image as ImageIcon } from 'lucide-react';
-import type { TourWithImages } from '@/lib/types';
-import { formatUsd, resolveTourPrice } from '@/lib/price';
-import { SITE_NAME } from '@/lib/seo';
 import { useToast } from '@/lib/toast';
+import type { Platform, ShareSubject } from '@/lib/shareSubjects';
 
-// Admin "Share / Post" tool: builds ready-to-paste post text for each
-// platform, a tracked link, and lets the admin download the tour photo.
+// Admin "Share / Post" tool for tours and destinations: builds ready-to-paste
+// post text for each platform, a tracked link, and lets the admin download
+// the main photo.
 // Nothing is posted automatically — Facebook/Instagram/Google Business
 // Profile require the business's own logged-in account to publish.
 
@@ -18,8 +17,6 @@ function publicOrigin(): string {
   if (hostname === 'localhost' || hostname === '127.0.0.1') return PRODUCTION_ORIGIN;
   return origin;
 }
-
-type Platform = 'facebook' | 'instagram' | 'whatsapp' | 'google' | 'x' | 'linkedin';
 
 const PLATFORMS: { id: Platform; label: string }[] = [
   { id: 'facebook', label: 'Facebook' },
@@ -36,86 +33,19 @@ function trackedUrl(base: string, platform: Platform, slug: string): string {
   return `${base}?utm_source=${source}&utm_medium=${medium}&utm_campaign=${encodeURIComponent(slug)}`;
 }
 
-function buildText(tour: TourWithImages, platform: Platform, url: string): string {
-  const price = resolveTourPrice(tour.price_from, tour.sale_price, tour.show_price);
-  const priceLine = price
-    ? price.onSale
-      ? `🔥 SALE: ${formatUsd(price.current)} per person (was ${formatUsd(price.original!)})`
-      : `💵 ${formatUsd(price.current)} per person`
-    : '💬 Price on request — message us for a quote';
-  const highlights = (tour.highlights ?? []).slice(0, 4);
-  const days = tour.itinerary.slice(0, 6).map((d) => `Day ${d.day_number}: ${d.title}`);
-  const tags = '#Rwanda #VisitRwanda #RwandaSafari #GorillaTrekking #Africa #Safari #TravelRwanda';
-  const durationLine = tour.duration_label ? `🗓️ ${tour.duration_label}` : '';
-
-  switch (platform) {
-    case 'google': {
-      // GBP update: max 1500 chars. The link goes on the post's "Book"
-      // button, not in the text.
-      const parts = [
-        tour.title,
-        [durationLine, priceLine].filter(Boolean).join(' · '),
-        tour.tagline ?? '',
-        highlights.length ? `Highlights:\n${highlights.map((h) => `• ${h}`).join('\n')}` : '',
-        `Book with ${SITE_NAME} — tap "Book" below.`,
-      ];
-      return parts.filter(Boolean).join('\n\n').slice(0, 1500);
-    }
-    case 'x': {
-      const base = `${tour.title}${tour.duration_label ? ` (${tour.duration_label})` : ''}${price ? ` — ${formatUsd(price.current)}` : ''}\n\nBook now 👇`;
-      return `${base}\n${url}\n\n#Rwanda #Safari #VisitRwanda`;
-    }
-    case 'whatsapp':
-      return [
-        `*${tour.title}*`,
-        [durationLine, priceLine].filter(Boolean).join('\n'),
-        tour.tagline ?? '',
-        highlights.length ? highlights.map((h) => `✅ ${h}`).join('\n') : '',
-        `See the full itinerary & book:\n${url}`,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-    case 'instagram':
-      // Instagram/TikTok captions do not make links clickable.
-      return [
-        `${tour.title} 🌍`,
-        [durationLine, priceLine].filter(Boolean).join('\n'),
-        tour.tagline ?? '',
-        highlights.length ? highlights.map((h) => `✨ ${h}`).join('\n') : '',
-        `📩 Book via the link in our bio or DM us on WhatsApp.`,
-        tags,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-    case 'linkedin':
-    case 'facebook':
-    default:
-      return [
-        `${tour.title} 🌍`,
-        [durationLine, priceLine].filter(Boolean).join('\n'),
-        tour.tagline ?? '',
-        highlights.length ? `Highlights:\n${highlights.map((h) => `✅ ${h}`).join('\n')}` : '',
-        days.length ? `Itinerary:\n${days.join('\n')}` : '',
-        `👉 Full itinerary & booking: ${url}`,
-        platform === 'facebook' ? tags : '#Rwanda #Travel #Tourism',
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-  }
-}
-
-export default function SharePostModal({ tour, onClose }: { tour: TourWithImages; onClose: () => void }) {
+export default function SharePostModal({ subject, onClose }: { subject: ShareSubject; onClose: () => void }) {
   const toast = useToast();
   const [platform, setPlatform] = useState<Platform>('facebook');
   const [copied, setCopied] = useState<'text' | 'link' | null>(null);
   const [downloading, setDownloading] = useState(false);
 
-  const pageUrl = `${publicOrigin()}/tours/${tour.slug}`;
-  const url = trackedUrl(pageUrl, platform, tour.slug);
-  const generated = useMemo(() => buildText(tour, platform, url), [tour, platform, url]);
+  const noun = subject.kind === 'tour' ? 'tour' : 'destination';
+  const pageUrl = `${publicOrigin()}/${subject.kind === 'tour' ? 'tours' : 'destinations'}/${subject.slug}`;
+  const url = trackedUrl(pageUrl, platform, subject.slug);
+  const generated = useMemo(() => subject.buildText(platform, url), [subject, platform, url]);
   const [edits, setEdits] = useState<Partial<Record<Platform, string>>>({});
   const text = edits[platform] ?? generated;
-  const image = tour.images[0]?.image_url ?? null;
+  const image = subject.image;
 
   const copy = async (value: string, which: 'text' | 'link') => {
     try {
@@ -137,7 +67,7 @@ export default function SharePostModal({ tour, onClose }: { tour: TourWithImages
       const ext = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${tour.slug}.${ext}`;
+      a.download = `${subject.slug}.${ext}`;
       a.click();
       URL.revokeObjectURL(a.href);
     } catch {
@@ -161,21 +91,21 @@ export default function SharePostModal({ tour, onClose }: { tour: TourWithImages
   const steps: Record<Platform, string[]> = {
     facebook: [
       'Click "Copy text", then "Open Facebook share" (or create a post on your Page).',
-      'Paste the text. Facebook shows the tour photo, title and price from the link automatically.',
+      `Paste the text. Facebook shows the ${noun} photo and title${subject.kind === 'tour' ? ' (and price)' : ''} from the link automatically.`,
     ],
     instagram: [
       'Download the photo and copy the text.',
       'In Instagram/TikTok, create a post with the photo and paste the text as the caption.',
-      'Put the tour link (Copy link) in your bio or story link sticker — captions do not make links clickable.',
+      `Put the ${noun} link (Copy link) in your bio or story link sticker — captions do not make links clickable.`,
     ],
     whatsapp: [
       'Click "Open WhatsApp" and choose a chat, group or your Status. The text and link are filled in.',
-      'The link preview shows the tour photo and price.',
+      `The link preview shows the ${noun} photo${subject.kind === 'tour' ? ' and price' : ''}.`,
     ],
     google: [
       'Download the photo and copy the text.',
       'Open Google Business Profile → "Add update" (or search "my business" on Google while signed in).',
-      'Add the photo, paste the text, set the button to "Book" and paste the tour link (Copy link).',
+      `Add the photo, paste the text, set the button to "${subject.kind === 'tour' ? 'Book' : 'Learn more'}" and paste the ${noun} link (Copy link).`,
       'Google keeps updates visible for about 6 months — repost or create an "Offer" post for sales.',
     ],
     x: ['Click "Open X post" — the text and link are filled in. Attach the photo if you like.'],
@@ -188,16 +118,16 @@ export default function SharePostModal({ tour, onClose }: { tour: TourWithImages
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-xl font-bold text-charcoal-900">Share / Post</h2>
-            <p className="mt-0.5 text-sm text-charcoal-500">{tour.title}</p>
+            <p className="mt-0.5 text-sm text-charcoal-500">{subject.title}</p>
           </div>
           <button onClick={onClose} className="rounded-full p-1.5 text-charcoal-400 hover:bg-beige-100" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {!tour.is_active && (
+        {!subject.isActive && (
           <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
-            This tour is inactive, so the link will not open for visitors. Make it active before sharing.
+            This {noun} is inactive, so the link will not open for visitors. Make it active before sharing.
           </p>
         )}
 
@@ -219,7 +149,7 @@ export default function SharePostModal({ tour, onClose }: { tour: TourWithImages
         <div className="grid gap-6 md:grid-cols-[220px_1fr]">
           <div>
             {image ? (
-              <img src={image} alt={tour.title} className="aspect-square w-full rounded-2xl object-cover ring-1 ring-beige-200" />
+              <img src={image} alt={subject.title} className="aspect-square w-full rounded-2xl object-cover ring-1 ring-beige-200" />
             ) : (
               <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-2xl bg-beige-100 p-4 text-center text-xs text-charcoal-400">
                 <ImageIcon className="h-8 w-8" />
@@ -262,7 +192,9 @@ export default function SharePostModal({ tour, onClose }: { tour: TourWithImages
 
             <div className="mt-3">
               <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-charcoal-500">
-                {platform === 'google' ? 'Link for the "Book" button' : 'Tour link'}
+                {platform === 'google'
+                  ? `Link for the "${subject.kind === 'tour' ? 'Book' : 'Learn more'}" button`
+                  : subject.kind === 'tour' ? 'Tour link' : 'Destination link'}
               </span>
               <div className="flex gap-2">
                 <input className="input-lux min-w-0 flex-1 text-xs" value={url} readOnly onFocus={(e) => e.target.select()} />
