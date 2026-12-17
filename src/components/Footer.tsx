@@ -70,6 +70,8 @@ export default function Footer() {
                 { label: 'Home', path: '/' },
                 { label: 'About Us', path: '/about' },
                 { label: 'Tour Packages', path: '/tours' },
+                { label: 'Our Services', path: '/services' },
+                { label: 'Why Travel With Us', path: '/why-choose-us' },
                 { label: 'Destinations', path: '/destinations' },
                 { label: 'Gallery', path: '/gallery' },
                 { label: 'Blog', path: '/blog' },

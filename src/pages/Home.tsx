@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MapPin, Compass, Route, Car, Clock, ShieldCheck, Leaf, Star } from 'lucide-react';
+import { ArrowRight, MapPin, Star } from 'lucide-react';
 import Reveal from '@/components/Reveal';
 import HeroMedia from '@/components/HeroMedia';
 import StatCounter from '@/components/StatCounter';
@@ -7,42 +7,24 @@ import SectionHeading from '@/components/SectionHeading';
 import { TourCardGrid } from '@/components/TourCard';
 import { images } from '@/data/images';
 import heroElephantSunset from '@/assets/hero-elephant-sunset.jpg';
-import { useTours, useDestinations, useHomeContent, useHomeStats, useHomeFeatures, useAboutContent, useSettings, useServices } from '@/lib/hooks';
+import { useTours, useDestinations, useHomeContent, useHomeStats, useAboutContent, useSettings } from '@/lib/hooks';
 import { useMeta, SITE_NAME } from '@/lib/seo';
-import { Plane, Building2, Briefcase, CalendarCheck, Bike } from 'lucide-react';
-
-const iconMap = {
-  Compass,
-  Route,
-  Car,
-  Clock,
-  ShieldCheck,
-  Leaf,
-  Plane,
-  Building2,
-  Briefcase,
-  CalendarCheck,
-  Bike,
-} as const;
-
-function FeatureIcon({ name }: { name: string }) {
-  const Icon = (iconMap as Record<string, React.ComponentType<{ className?: string }>>)[name];
-  return Icon ? <Icon className="h-6 w-6" /> : null;
-}
 
 export default function Home() {
   const { tours } = useTours();
+  // `tours` is already ordered gorilla-first (pinGorillaFirst in useTours).
+  // The gorilla tour always leads the home preview, even if not "featured".
+  const gorilla = tours.find((t) => /gorilla/i.test(t.slug) || /gorilla/i.test(t.title));
   const featuredTours = tours.filter((t) => t.featured);
-  const homeTours = featuredTours.length > 0 ? featuredTours : tours.slice(0, 3);
+  const baseTours = featuredTours.length > 0 ? featuredTours : tours.slice(0, 3);
+  const homeTours = gorilla && !baseTours.includes(gorilla) ? [gorilla, ...baseTours] : baseTours;
   const { destinations } = useDestinations();
   const content = useHomeContent();
   const stats = useHomeStats();
-  const features = useHomeFeatures();
   // Mission & Vision still lives in about_content (edited under Admin ->
   // About Page) even though the section now renders here on Home.
   const aboutContent = useAboutContent();
   const settings = useSettings();
-  const services = useServices();
   useMeta({
     title: SITE_NAME,
     description:
@@ -173,52 +155,6 @@ export default function Home() {
                   <StatCounter value={stat.value} suffix={stat.suffix} />
                 </div>
                 <p className="mt-2 text-sm uppercase tracking-wide text-white/70">{stat.label}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Services */}
-      {services.length > 0 && (
-        <section className="bg-beige-50 py-24">
-          <div className="mx-auto max-w-7xl px-5 lg:px-8">
-            <SectionHeading eyebrow="What We Offer" title="Our Services" />
-            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {services.map((service, i) => (
-                <Reveal key={service.id} delay={i * 70}>
-                  <div className="h-full rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5 transition-transform duration-300 hover:-translate-y-1.5">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-700 text-gold-300">
-                      <FeatureIcon name={service.icon} />
-                    </div>
-                    <h3 className="mt-4 font-display text-base font-bold text-charcoal-900">{service.title}</h3>
-                    {service.description && <p className="mt-2 text-sm leading-relaxed text-charcoal-500">{service.description}</p>}
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Features */}
-      <section className="bg-white py-24">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <SectionHeading
-            eyebrow={content.features_eyebrow ?? undefined}
-            title={content.features_title ?? ''}
-            description={content.features_description ?? undefined}
-          />
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature, i) => (
-              <Reveal key={feature.id} delay={i * 80}>
-                <div className="group h-full rounded-3xl border border-beige-200 bg-beige-50 p-7 transition-all duration-400 hover:-translate-y-1.5 hover:border-gold-300 hover:bg-white hover:shadow-xl hover:shadow-black/5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-700 text-gold-300 transition-colors duration-400 group-hover:bg-gold-500 group-hover:text-forest-950">
-                    <FeatureIcon name={feature.icon} />
-                  </div>
-                  <h3 className="mt-5 font-display text-xl font-bold text-charcoal-900">{feature.title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-charcoal-500">{feature.description}</p>
-                </div>
               </Reveal>
             ))}
           </div>

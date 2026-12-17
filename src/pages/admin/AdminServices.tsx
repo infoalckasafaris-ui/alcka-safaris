@@ -6,7 +6,7 @@ import { PageHeader, EmptyState } from '@/components/AdminUI';
 import { useToast } from '@/lib/toast';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 
-// Must match the icon names mapped in src/pages/Home.tsx's iconMap —
+// Must match the icon names mapped in src/components/ServiceIcon.tsx's iconMap —
 // picking a name outside this list simply renders no icon on the public
 // site, so the options here are kept in sync with that map.
 const ICON_OPTIONS = ['Compass', 'Route', 'Car', 'Clock', 'ShieldCheck', 'Leaf', 'Plane', 'Building2', 'Briefcase', 'CalendarCheck', 'Bike'];

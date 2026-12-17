@@ -1,25 +1,12 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, Route, Car, Clock, ShieldCheck, Leaf } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import ServiceIcon from '@/components/ServiceIcon';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import SectionHeading from '@/components/SectionHeading';
 import { images } from '@/data/images';
 import { useHomeFeatures, useWhyChooseUsContent } from '@/lib/hooks';
 import { useMeta, SITE_NAME } from '@/lib/seo';
-
-const iconMap = {
-  Compass,
-  Route,
-  Car,
-  Clock,
-  ShieldCheck,
-  Leaf,
-} as const;
-
-function FeatureIcon({ name }: { name: string }) {
-  const Icon = (iconMap as Record<string, React.ComponentType<{ className?: string }>>)[name];
-  return Icon ? <Icon className="h-6 w-6" /> : null;
-}
 
 export default function WhyChooseUs() {
   const features = useHomeFeatures();
@@ -56,7 +43,7 @@ export default function WhyChooseUs() {
                 <div className="group relative h-full overflow-hidden rounded-3xl bg-white p-8 shadow-sm ring-1 ring-black/5 transition-all duration-400 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-black/5">
                   <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gold-100 opacity-0 transition-opacity duration-400 group-hover:opacity-100" />
                   <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-forest-700 text-gold-300 transition-colors duration-400 group-hover:bg-gold-500 group-hover:text-forest-950">
-                    <FeatureIcon name={feature.icon} />
+                    <ServiceIcon name={feature.icon} />
                   </div>
                   <h3 className="relative mt-6 font-display text-xl font-bold text-charcoal-900">{feature.title}</h3>
                   <p className="relative mt-3 text-sm leading-relaxed text-charcoal-500">{feature.description}</p>

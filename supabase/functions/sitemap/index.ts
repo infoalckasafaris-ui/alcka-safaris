@@ -36,6 +36,7 @@ const staticPaths: { path: string; changefreq: string; priority: string }[] = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/about', changefreq: 'monthly', priority: '0.6' },
   { path: '/why-choose-us', changefreq: 'monthly', priority: '0.5' },
+  { path: '/services', changefreq: 'monthly', priority: '0.6' },
   { path: '/tours', changefreq: 'weekly', priority: '0.9' },
   { path: '/destinations', changefreq: 'weekly', priority: '0.8' },
   { path: '/gallery', changefreq: 'monthly', priority: '0.5' },

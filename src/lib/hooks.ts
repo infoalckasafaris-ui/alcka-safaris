@@ -150,10 +150,20 @@ function staticTourMap(): PublicTour[] {
   }));
 }
 
+// Gorilla trekking is the flagship experience: always listed first, in the
+// same relative order otherwise (Array.prototype.sort is stable).
+function isGorillaTour(t: PublicTour): boolean {
+  return /gorilla/i.test(t.slug) || /gorilla/i.test(t.title);
+}
+
+export function pinGorillaFirst<T extends PublicTour>(list: T[]): T[] {
+  return [...list].sort((a, b) => Number(isGorillaTour(b)) - Number(isGorillaTour(a)));
+}
+
 // ============ HOOKS ============
 
 export function useTours() {
-  const [tours, setTours] = useState<PublicTour[]>(staticTourMap());
+  const [tours, setTours] = useState<PublicTour[]>(pinGorillaFirst(staticTourMap()));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -170,7 +180,7 @@ export function useTours() {
         // genuinely empty one (e.g. every tour deactivated) — and should
         // replace the static fallback. The fallback is only for when the
         // query itself fails (network/RLS/config issue).
-        if (active) setTours((data as TourWithImages[]).map(mapTour));
+        if (active) setTours(pinGorillaFirst((data as TourWithImages[]).map(mapTour)));
       } catch (err) {
         console.error('Failed to load tours from Supabase, showing static fallback:', err);
       } finally {
@@ -329,6 +339,7 @@ export function useFaqs() {
 
 export function useServices() {
   const [items, setItems] = useState<ServiceRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -343,12 +354,14 @@ export function useServices() {
         if (active) setItems((data as ServiceRow[]) ?? []);
       } catch (err) {
         console.error('Failed to load services from Supabase:', err);
+      } finally {
+        if (active) setLoading(false);
       }
     })();
     return () => { active = false; };
   }, []);
 
-  return items;
+  return { services: items, loading };
 }
 
 export function useSettings() {
@@ -962,6 +975,11 @@ const PAGE_HERO_FALLBACKS: Record<PageHeroSlug, Omit<PageHeroRow, 'id' | 'slug' 
     hero_eyebrow: 'Gallery', hero_title: 'Rwanda in pictures',
     hero_subtitle: 'A glimpse of the landscapes, wildlife, and culture that await you.',
     hero_image_url: null, hero_image_alt: 'Canopy walkway bridge in Nyungwe forest',
+  },
+  services: {
+    hero_eyebrow: 'Our Services', hero_title: 'Everything you need for your Rwanda trip',
+    hero_subtitle: 'From airport pickup to private guides and transport — one trusted local team takes care of every detail.',
+    hero_image_url: null, hero_image_alt: 'Safari vehicle on a Rwandan road',
   },
 };
 

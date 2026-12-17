@@ -8,7 +8,7 @@ import type { PageHeroRow } from '../types';
 // their own full content table (Home, About, Why Choose Us, Tours) are not
 // stored here.
 
-export const PAGE_HERO_SLUGS = ['blog', 'faq', 'destinations', 'booking', 'contact', 'connect', 'gallery'] as const;
+export const PAGE_HERO_SLUGS = ['blog', 'faq', 'destinations', 'booking', 'contact', 'connect', 'gallery', 'services'] as const;
 export type PageHeroSlug = (typeof PAGE_HERO_SLUGS)[number];
 
 export async function fetchPageHero(slug: PageHeroSlug): Promise<PageHeroRow | null> {

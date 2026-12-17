@@ -8,7 +8,9 @@ import BrandLogo from '@/components/BrandLogo';
 const navLinks = [
   { label: 'Home', path: '/' },
   { label: 'About', path: '/about' },
-  { label: 'Tours', path: '/tours' },
+  { label: 'Tour Packages', path: '/tours' },
+  { label: 'Our Services', path: '/services' },
+  { label: 'Why Travel With Us', path: '/why-choose-us' },
   { label: 'Destinations', path: '/destinations' },
   { label: 'Gallery', path: '/gallery' },
   { label: 'Blog', path: '/blog' },
@@ -29,23 +31,23 @@ export default function Navbar() {
     <header className="fixed inset-x-0 top-0 z-50 bg-forest-950/95 shadow-lg shadow-black/20 backdrop-blur-md transition-all duration-500">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 lg:px-8">
         <Link to="/" className="group flex shrink-0 items-center" aria-label={`${SITE_NAME} home`}>
-          <BrandLogo className="h-12 transition-transform duration-300 group-hover:scale-105 lg:h-16" />
+          <BrandLogo className="h-12 transition-transform duration-300 group-hover:scale-105 xl:h-14 2xl:h-16" />
         </Link>
 
-        <ul className="hidden items-center gap-1 lg:flex">
+        <ul className="hidden items-center xl:flex">
           {navLinks.map((link) => {
             const active = location.pathname === link.path;
             return (
               <li key={link.path}>
                 <Link
                   to={link.path}
-                  className={`relative px-4 py-2 text-sm font-medium transition-colors duration-300 ${
+                  className={`relative whitespace-nowrap px-2.5 py-2 text-sm font-medium transition-colors duration-300 2xl:px-3.5 ${
                     active ? 'text-gold-300' : 'text-white/85 hover:text-white'
                   }`}
                 >
                   {link.label}
                   <span
-                    className={`absolute inset-x-4 -bottom-0.5 h-px bg-gold-400 transition-transform duration-300 ${
+                    className={`absolute inset-x-2.5 -bottom-0.5 h-px bg-gold-400 transition-transform duration-300 ${
                       active ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -55,10 +57,10 @@ export default function Navbar() {
           })}
         </ul>
 
-        <div className="hidden lg:block">
+        <div className="hidden shrink-0 xl:block">
           <Link
             to={settings?.nav_cta_link || '/booking'}
-            className="rounded-full bg-gold-500 px-6 py-2.5 text-sm font-semibold text-forest-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-lg hover:shadow-gold-500/30"
+            className="whitespace-nowrap rounded-full bg-gold-500 px-5 py-2.5 text-sm font-semibold text-forest-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-lg hover:shadow-gold-500/30"
           >
             {settings?.nav_cta_text || 'Book Your Adventure'}
           </Link>
@@ -66,7 +68,7 @@ export default function Navbar() {
 
         <button
           onClick={() => setOpen((v) => !v)}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 lg:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 xl:hidden"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
         >
@@ -75,7 +77,7 @@ export default function Navbar() {
       </nav>
 
       <div
-        className={`overflow-hidden bg-forest-950/98 transition-[max-height] duration-500 lg:hidden ${
+        className={`overflow-hidden bg-forest-950/98 transition-[max-height] duration-500 xl:hidden ${
           open ? 'max-h-screen' : 'max-h-0'
         }`}
       >

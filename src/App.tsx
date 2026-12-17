@@ -20,6 +20,7 @@ import Home from '@/pages/Home';
 
 const About = lazy(() => import('@/pages/About'));
 const WhyChooseUs = lazy(() => import('@/pages/WhyChooseUs'));
+const Services = lazy(() => import('@/pages/Services'));
 const Tours = lazy(() => import('@/pages/Tours'));
 const TourDetail = lazy(() => import('@/pages/TourDetail'));
 const Destinations = lazy(() => import('@/pages/Destinations'));
@@ -246,6 +247,7 @@ export default function App() {
                         <Route path="/" element={<Home />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/why-choose-us" element={<WhyChooseUs />} />
+                        <Route path="/services" element={<Services />} />
                         <Route path="/tours" element={<Tours />} />
                         <Route path="/tours/:slug" element={<TourDetail />} />
                         <Route path="/destinations" element={<Destinations />} />

@@ -13,6 +13,7 @@ const SLUG_LABELS: Record<PageHeroSlug, string> = {
   contact: 'Contact',
   connect: 'Connect',
   gallery: 'Gallery',
+  services: 'Our Services',
 };
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
