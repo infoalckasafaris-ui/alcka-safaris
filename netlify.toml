@@ -1,2 +1,8 @@
+# Build settings live here (not only in the Netlify UI) so re-linking the
+# repository can never blank them out.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
 [functions]
   directory = "netlify/functions"
